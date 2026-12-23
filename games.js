@@ -23,6 +23,25 @@ window.SETTINGS = {
 
 window.GAMES = [
   {
+    id: "memory-match",
+    title: "Memory Match",
+    description: "Turn over two cards. Find the pairs!",
+    emoji: "🃏",
+    color: "#C7ECE8",
+    category: "Board Games",
+    added: "2026-12-22",
+    status: "ready",
+    settings: {
+      peek: true,              // all cards face up for a few seconds at the start ("Peek! 👀")
+      peekSeconds: "auto",     // "auto" = 4/5/6/7 s for 8/12/16/20 cards, or a number 2–10 for every size
+      sayCardNames: true,      // say each card's name as it turns (only when voice is on)
+      cardPace: "normal",      // "normal" (not-a-pair stays up 1.5 s) or "slow" (2.5 s, slower Robot)
+      showWhereItWas: true,    // gold glow on the card she could have matched (Just me / With Robot)
+      tips: true,              // at most one strategy tip per game
+      defaultPairs: 6,         // board size on the first visit: 4, 6, 8 or 10 pairs
+    },
+  },
+  {
     id: "dots-and-boxes",
     title: "Dots and Boxes",
     description: "Build fences in the garden. Close a box to grow a flower!",

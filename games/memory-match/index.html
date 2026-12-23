@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Keep these meta tags: they make the game fit the iPad screen and stay full-screen from the Home Screen -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Memory match">
+<meta name="theme-color" content="#1F5F5B">
+<title>Memory Match</title>
+<link rel="icon" href="../../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  --sign:#1F5F5B;--sign2:#2D7A73;--awn:#E8604C;--awn2:#FFF6E6;--wall:#FDF3E1;--wall2:#F6E4C4;--groove:#ECD6AE;--field:#FFFFFF;
+  --shelf:#D8A466;--shelf2:#B97F41;--back:#237A74;--back-hi:rgba(255,255,255,.14);--back2:#17534F;--string:#FFF1D0;
+  --face:#FFFAF0;--face-edge:#E6D3B3;--ink:#3B2614;--muted:#6B4F33;--go:#2B59C3;--go2:#1A3A85;--gold:#F5B301;--gold-edge:#8A5A00;--glow:#FFC928;--tip:#FFF1B8;
+  --smile:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23FFD24D' stroke='%23fff' stroke-width='8'/%3E%3Ccircle cx='37' cy='42' r='6' fill='%233B2614'/%3E%3Ccircle cx='63' cy='42' r='6' fill='%233B2614'/%3E%3Cpath d='M33 60q17 16 34 0' stroke='%233B2614' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --sign:#0F3633;--sign2:#17504B;--awn:#A8443A;--awn2:#D9CBB5;--wall:#1F1A24;--wall2:#2C2533;--groove:#3A3140;--field:#2C2533;
+  --shelf:#5A3F2A;--shelf2:#3F2B1C;--back:#1F6B66;--back2:#103F3C;--string:#D9CBB5;
+  --face:#322A38;--face-edge:#4A4052;--ink:#F8ECD8;--muted:#CDBFA8;--go:#2B59C3;--go2:#142C66;--gold:#F5C12E;--gold-edge:#F5C12E;--glow:#FFD24D;--tip:#4A3D12;
+  --smile:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23F2C94C' stroke='%23D9CBB5' stroke-width='8'/%3E%3Ccircle cx='37' cy='42' r='6' fill='%233B2614'/%3E%3Ccircle cx='63' cy='42' r='6' fill='%233B2614'/%3E%3Cpath d='M33 60q17 16 34 0' stroke='%233B2614' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:600 18px/1.35 "Grandstander",ui-rounded,"SF Pro Rounded","Comic Sans MS",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(200px,1fr) auto;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,label{touch-action:manipulation;cursor:pointer}
+button{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--go);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header: the shop sign. The first row sits beside the 🏠 button, so it keeps 64px clear on both sides */
+header{position:relative;color:#fff;text-align:center;background:linear-gradient(var(--sign),var(--sign2)) top/100% calc(100% - 30px) no-repeat;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 42px max(16px,env(safe-area-inset-left,0px))}
+h1{margin:0 0 6px;min-height:60px;display:grid;place-items:center;padding:0 64px;font-size:24px;line-height:1.1;font-weight:800}
+.awning{position:absolute;left:0;right:0;bottom:0;height:30px;pointer-events:none;background:
+  repeating-linear-gradient(90deg,var(--awn) 0 40px,var(--awn2) 40px 80px) top/100% 10px no-repeat,
+  radial-gradient(circle at 20px 0,var(--awn) 0 19px,transparent 20px) 0 10px/80px 20px repeat-x,
+  radial-gradient(circle at 20px 0,var(--awn2) 0 19px,transparent 20px) 40px 10px/80px 20px repeat-x}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px;margin:auto}
+.score>div{display:grid;grid-template-columns:52px auto;justify-content:center;align-items:center;column-gap:8px;text-align:left;padding:4px 6px;border-radius:16px;border:3px solid transparent}
+.score .on{border-color:#fff}
+.score .tok{grid-row:1/3;width:52px;height:52px;display:grid;place-items:center;font:36px/1 var(--emoji)}
+.score .tok svg{display:block;width:100%;height:100%}
+.score b{font-size:36px;line-height:1;font-weight:800;white-space:nowrap}
+.score b.bump{animation:bump .25s ease-out}
+@keyframes bump{from{transform:scale(1.25)}}
+.score span{white-space:pre;overflow:hidden;text-overflow:ellipsis;font-size:16px;line-height:1.2}
+.dots{display:inline-flex;gap:3px;margin-left:4px;vertical-align:middle}
+.dots i{width:8px;height:8px;border-radius:50%;background:#fff;animation:bob .9s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,60%,100%{transform:none}30%{transform:translateY(-5px)}}
+body.setup .score{display:none}body.setup h1{font-size:clamp(26px,7vw,36px);margin:0 0 10px}
+
+/* start screen */
+body.setup{height:auto;min-height:100%;grid-template:auto 1fr/minmax(0,1fr)}
+body.setup main,body.setup footer,body:not(.setup) #setup{display:none}
+#setup{display:grid;gap:18px;align-content:start;width:100%;max-width:540px;margin:auto;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));grid-row:2;align-self:start}
+.col{display:grid;gap:18px;align-content:start}
+.seg{border:0;margin:0;padding:0}
+.seg legend{padding:0 0 4px;font-size:16px}
+.seg>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;border-radius:18px;background:var(--groove)}
+.seg label{position:relative;display:grid;place-content:center;justify-items:center;height:60px;border-radius:14px;font-size:18px;line-height:1.1;text-align:center;padding:0 4px}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg label:has(:checked){background:var(--go);color:#fff}
+.seg label:has(:focus-visible){outline:3px solid var(--ink)}
+.seg .zn{font-size:22px;font-weight:800;line-height:1}
+.seg .zs{display:flex;gap:1px;height:18px;margin-top:3px;font:15px/18px var(--emoji)}
+.seg .zs svg{width:18px;height:18px;display:block}
+.seg label.locked{opacity:.55}
+.star-e{fill:none;stroke:var(--gold-edge)}
+.star-f{fill:var(--gold);stroke:var(--gold-edge)}
+.seg label:has(:checked) .star-e{stroke:#fff}
+.who{display:grid;gap:8px}
+.who[hidden],.seg[hidden],.note[hidden]{display:none}
+.who label{font-size:16px}
+.who input{display:block;width:100%;height:60px;margin-top:4px;padding:0 16px;border:0;border-radius:16px;font:inherit;font-size:20px;color:inherit;background:var(--field);-webkit-user-select:text;user-select:text}
+.who input::placeholder{color:inherit;opacity:.6}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.cols button{height:60px;padding:5px;border:3px solid transparent;border-radius:16px;background:var(--wall2)}
+.cols button[aria-pressed=true]{border-color:var(--ink);background:var(--field)}
+.cols svg{display:block;width:100%;height:100%}
+.note{margin:-8px 0 0;font-size:18px;color:var(--muted);text-align:center}
+#go{height:64px;border:0;border-radius:20px;background:var(--go);color:#fff;font-size:22px;font-weight:800;box-shadow:0 5px 0 var(--go2)}
+#go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--go2)}
+.more{display:flex;justify-content:center;gap:20px;margin-top:-8px}
+.more button{min-height:60px;padding:0 12px;border:0;background:none;text-decoration:underline;text-underline-offset:3px}
+.more button[hidden]{display:none}
+@media (min-width:900px){
+  #setup{max-width:900px;grid-template-columns:1fr 1fr;column-gap:36px;align-self:center}
+  #go,.more{grid-column:1/3}
+  #go{width:min(100%,420px);justify-self:center}
+}
+
+/* board: the shop shelf */
+main{container:main/inline-size;overflow:clip;display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;padding:6px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+#msg{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px;font-weight:800;line-height:1.2;height:2.4em;overflow:hidden;padding:0 8px;text-wrap:balance}
+#msg .m{display:block}
+#msg .stk{display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.25em}
+#msg .stk svg{display:block;width:100%;height:100%}
+#msg .tip{background:var(--tip);border-radius:16px;padding:0 .5em}
+@container main (min-width:600px){#msg{font-size:26px;line-height:1.3;height:1.3em}}
+.fit{position:relative;container-type:size;display:grid;place-items:center}
+.board{--c:4;--r:3;--ratio:1.2;--g:clamp(5px,1.4cqw,14px);--pad:calc(var(--g) + 1px);
+  --cw:min((100cqw - 2*var(--pad) - (var(--c) - 1)*var(--g)) / var(--c),((100cqh - 2*var(--pad) - (var(--r) - 1)*var(--g)) / var(--r)) / var(--ratio),200px);
+  display:grid;grid-template-columns:repeat(var(--c),var(--cw));grid-auto-rows:calc(var(--cw)*var(--ratio));
+  gap:var(--g);padding:var(--pad);background:var(--shelf);border-radius:24px;box-shadow:inset 0 -6px 0 var(--shelf2)}
+.card{position:relative;padding:0;margin:0;border:0;background:none;perspective:700px;container-type:inline-size;cursor:default;border-radius:14px}
+.card .in{position:absolute;inset:0;display:block;transform-style:preserve-3d;transition:transform .28s cubic-bezier(.3,.7,.4,1)}
+.card.up .in,.card.won .in{transform:rotateY(180deg)}
+.wave .card .in{transition-delay:calc(var(--i) * 35ms)}
+.back,.face{position:absolute;inset:0;border-radius:min(18px,12cqw);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{background:
+  linear-gradient(var(--string),var(--string)) center/100% 8% no-repeat,
+  linear-gradient(var(--string),var(--string)) center/8% 100% no-repeat,
+  radial-gradient(circle,var(--back-hi) 0 9%,transparent 10%) 0 0/25% 20%,
+  var(--back);
+  border:3px solid var(--back2);box-shadow:0 4px 0 var(--back2)}
+.back::after{content:"";position:absolute;inset:0;margin:auto;width:42%;height:42cqw;background:var(--smile) center/contain no-repeat}
+.face{transform:rotateY(180deg);background:var(--face);border:3px solid var(--face-edge);box-shadow:0 4px 0 var(--face-edge);display:grid;place-content:center;justify-items:center;gap:2cqw;padding:4cqw;color:var(--ink)}
+.em{font:46cqw/1.1 var(--emoji)}
+.nm{font-size:clamp(16px,15cqw,24px);font-weight:800;line-height:1.05;text-align:center;-webkit-hyphens:manual;hyphens:manual;max-width:100%}
+@container (max-width:79.9px){.nm{display:none}.em{font-size:62cqw}}
+.own{position:absolute;top:-8cqw;right:-8cqw;width:24cqw;height:24cqw;display:none}
+.own svg{display:block;width:100%;height:100%}
+.won .face{border:max(4px,4cqw) solid var(--a);box-shadow:0 4px 0 var(--b);background:color-mix(in srgb,var(--a) 16%,var(--face))}
+.won .em{opacity:.75}
+.won .own{display:block;animation:pop .2s ease-out}
+@keyframes pop{from{transform:scale(.4)}}
+.card.hop{animation:hop .36s ease-out}
+@keyframes hop{50%{transform:translateY(-10%) scale(1.06)}}
+.card.glow .back::before{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 5px var(--glow),0 0 22px 6px var(--glow);animation:glow .3s ease-in-out 4 alternate}
+@keyframes glow{to{opacity:.6}}
+.card.ring{outline:4px dashed var(--ra,#E2432B);outline-offset:3px}
+.card:focus-visible{outline:4px solid var(--go);outline-offset:3px}
+.live .card.dn{cursor:pointer}
+.live .card.dn:active .in{transform:translateY(3px)}
+.live .card.dn:active .back{box-shadow:0 1px 0 var(--back2)}
+@media (hover:hover){
+  .live .card.dn:hover .in{transform:translateY(-2px)}
+  .live .card.dn:hover .back{box-shadow:0 6px 0 var(--back2)}
+}
+@media (prefers-reduced-motion:reduce){.card.hop .face{outline:4px solid var(--glow)}}
+
+/* peek and end panels sit over the board, so the board never changes size */
+.cover{position:absolute;inset:0;display:grid;place-items:center;padding:8px;z-index:2}
+.cover[hidden]{display:none}
+.panel{position:relative;background:var(--face);color:var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--shelf2),0 14px 30px rgba(0,0,0,.22);width:min(92%,520px);max-height:100%;overflow:auto;padding:22px 20px;text-align:center;display:grid;gap:14px;justify-items:center;animation:show .2s ease-out}
+@keyframes show{from{opacity:0;transform:scale(.96)}}
+.panel p{margin:0}
+.ttl{font-size:30px;font-weight:800;line-height:1.15}
+.line{font-size:24px;font-weight:800;line-height:1.2}
+.sug{font-size:20px;color:var(--muted)}
+.big{min-width:240px;min-height:72px;padding:0 20px;font-size:28px;font-weight:800;border:0;border-radius:20px;background:var(--go);color:#fff;box-shadow:0 5px 0 var(--go2)}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--go2)}
+.big.wig{animation:wig .3s}
+@keyframes wig{25%{transform:rotate(4deg)}75%{transform:rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.big.wig{outline:4px solid var(--ink)}}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.btns .big{min-width:0;font-size:22px}
+.out{min-height:72px;border-radius:20px;font-size:22px;font-weight:800;background:none;border:2px solid var(--ink)}
+.stars{display:flex;gap:12px}
+.slot{position:relative;width:64px;height:64px}
+.slot svg{position:absolute;inset:0;width:100%;height:100%}
+.slot .star-f{stroke-width:2}
+.slot .full{animation:pop3 .3s both;animation-delay:calc(var(--k) * .4s)}
+@keyframes pop3{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:none}}
+.ribbon{background:var(--go);color:#fff;font-size:24px;font-weight:800;padding:4px 20px;border-radius:999px;animation:wig .4s .4s}
+.counts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.counts div{display:flex;align-items:center;gap:8px;height:52px;padding:0 14px 0 8px;border-radius:16px;border:3px solid transparent;background:var(--wall);font-size:20px;font-weight:800;max-width:100%}
+.counts .lead{border-color:var(--ink)}
+.counts i{flex:none;width:36px;height:36px}.counts i svg{display:block;width:100%;height:100%}
+.counts span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conf{position:absolute;top:-12px;width:10px;height:10px;border-radius:2px;animation:fall 1.2s ease-in forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(360px) rotate(300deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.conf{display:none}}
+body.ended footer{visibility:hidden}
+
+footer{padding:6px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:560px;margin:auto}
+footer button{height:60px;border-radius:18px;font-size:18px;font-weight:800;background:none;border:2px solid var(--ink)}
+#again{background:var(--go);color:#fff;border:0}
+footer button:active{transform:translateY(2px)}
+
+/* phones (stacked): compact header and a full-width shelf, so 5 columns stay 64px+ at 360px */
+@media (max-width:479px){
+  header{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:26px;background-size:100% calc(100% - 26px)}
+  body:not(.setup) h1{margin:0}
+  .awning{height:26px;background:
+    repeating-linear-gradient(90deg,var(--awn) 0 40px,var(--awn2) 40px 80px) top/100% 8px no-repeat,
+    radial-gradient(circle at 20px 0,var(--awn) 0 17px,transparent 18px) 0 8px/80px 18px repeat-x,
+    radial-gradient(circle at 20px 0,var(--awn2) 0 17px,transparent 18px) 40px 8px/80px 18px repeat-x}
+  .score>div{grid-template-columns:40px auto minmax(0,auto);column-gap:6px;padding:2px 4px}
+  .score .tok,.score b,.score span{grid-row:1}
+  .score>div.stack{grid-template-columns:40px auto}.score .stack .tok{grid-row:1/3}.score .stack span{grid-row:2;grid-column:2}
+  .score .tok{width:40px;height:40px;font-size:28px}
+  .score b{font-size:30px}
+  main{padding:3px 0}
+  .board{border-radius:0;--pad:max(6px,env(safe-area-inset-left,0px))}
+}
+
+/* wide screens (laptop, iPad landscape, phone on its side): scores and buttons left, board right */
+@media (orientation:landscape) and (min-aspect-ratio:5/4){
+  body:not(.setup){grid-template:auto minmax(0,1fr)/minmax(300px,.8fr) minmax(0,1.2fr)}
+  main{grid-column:2;grid-row:1/3;padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+  footer{grid-column:1;align-self:center;grid-template-columns:1fr;max-width:340px}
+  body:not(.setup) header{border-bottom-right-radius:36px;padding-bottom:18px;background-size:100% 100%}
+  body:not(.setup) .awning{display:none}
+  body:not(.setup) .score{grid-template-columns:1fr;max-width:300px}
+}
+/* short wide (phone on its side): the message moves to the left column, the board gets the full height */
+@media (orientation:landscape) and (min-aspect-ratio:5/4) and (max-height:520px){
+  body:not(.setup){grid-template-areas:"head fit" "msg fit" "foot fit";grid-template-rows:auto auto minmax(0,1fr)}
+  body:not(.setup) header{grid-area:head;padding-bottom:10px}
+  main{display:contents}
+  #msg{grid-area:msg;padding:4px 10px}
+  .fit{grid-area:fit;margin:8px}
+  footer{grid-area:foot;align-self:center;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+  body:not(.setup) .score{grid-template-columns:1fr 1fr}
+  body:not(.setup) h1{margin:0}
+  .ttl{font-size:26px}.slot{width:48px;height:48px}
+}
+</style>
+</head>
+<body class="setup">
+
+<header>
+  <h1>Memory Match</h1>
+  <div class="score">
+    <div id="p0"><i class="tok" id="t0" aria-hidden="true"></i><b id="s0">0</b><span id="n0">You</span></div>
+    <div id="p1"><i class="tok" id="t1" aria-hidden="true"></i><b id="s1">0</b><span id="n1">Robot</span></div>
+  </div>
+  <div class="awning" aria-hidden="true"></div>
+</header>
+
+<section id="setup" aria-label="Game setup">
+  <div class="col">
+    <fieldset class="seg"><legend>Who's playing?</legend><div>
+      <label><input type="radio" name="players" id="pl-solo" value="solo">Just me</label>
+      <label><input type="radio" name="players" id="pl-robot" value="robot">With Robot</label>
+      <label><input type="radio" name="players" id="pl-two" value="two">2 players</label></div></fieldset>
+    <div class="who"><label><span id="l0">Your name</span><input id="name0" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Short name"></label><div class="cols" id="c0" role="group" aria-label="Your color"></div></div>
+    <div class="who" id="w1"><label>Player 2 name<input id="name1" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Short name"></label><div class="cols" id="c1" role="group" aria-label="Player 2 color"></div></div>
+  </div>
+  <div class="col">
+    <fieldset class="seg" id="lv"><legend>Robot plays</legend><div>
+      <label><input type="radio" name="level" id="easy" value="easy">Easy</label>
+      <label><input type="radio" name="level" id="medium" value="medium">Medium</label>
+      <label><input type="radio" name="level" id="hard" value="hard">Hard</label></div></fieldset>
+    <fieldset class="seg"><legend>Cards</legend><div id="sizes"></div></fieldset>
+    <p class="note" id="best" hidden></p>
+    <p class="note" id="lock" role="status" hidden></p>
+  </div>
+  <button id="go">Start game</button>
+  <div class="more"><button id="back">Back to game</button><button id="reset">Clear wins</button></div>
+</section>
+
+<main>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <div class="fit">
+    <div class="board" id="board"></div>
+    <div class="cover" id="ready" hidden><div class="panel" role="dialog" aria-modal="false" aria-labelledby="intro">
+      <p class="line" id="how" hidden></p>
+      <p class="ttl" id="intro"></p>
+      <button class="big" id="peek">Peek! 👀</button>
+    </div></div>
+    <div class="cover" id="end" hidden><div class="panel" id="endp" role="dialog" aria-modal="false" aria-labelledby="et"></div></div>
+  </div>
+</main>
+
+<footer>
+  <button id="again">New game</button><button id="players">Players</button>
+</footer>
+
+<script src="../../shared/hub.js" data-game="memory-match"></script>
+<script src="rules.js"></script>
+<script>
+{
+const R=window.MemoryRules,$=i=>document.getElementById(i);
+const MODES=['solo','easy','medium','hard','two'],LEVELS=['easy','medium','hard'],PLAYERS=['solo','robot','two'],PHASES=['ready','peek','play','over'];
+const ROBOT='Robot';
+// Each player's colour: [name, main, dark] (same as Tic Tac Toe)
+const COLORS=[['Red','#E2432B','#A92A17'],['Orange','#F07C12','#B05405'],['Pink','#E0428A','#A3255F'],['Purple','#8A4FD0','#5F2F9C'],['Blue','#2F7DE0','#1D55A3'],['Green','#2E9E4A','#1D6B31']];
+const tint=c=>`--a:${COLORS[c][1]};--b:${COLORS[c][2]}`;
+// Player stickers: heart = player 1, gem = player 2, robot face = Robot (player 2's colour)
+const RING='<circle cx="50" cy="50" r="44" fill="var(--a)" stroke="#fff" stroke-width="7"/>';
+const STK={
+  heart:`<svg viewBox="0 0 100 100" aria-hidden="true">${RING}<path d="M50 78C24 60 16 46 22 35c6-11 20-11 28 0 8-11 22-11 28 0 6 11-2 25-28 43z" fill="#fff"/></svg>`,
+  gem:`<svg viewBox="0 0 100 100" aria-hidden="true">${RING}<path d="M31 36h38l12 14-31 32-31-32z" fill="#fff"/><path d="M31 36l19 46 19-46M19 50h62" stroke="var(--b)" stroke-width="3" fill="none"/></svg>`,
+  robot:`<svg viewBox="0 0 100 100" aria-hidden="true">${RING}<rect x="26" y="36" width="48" height="36" rx="10" fill="#fff"/><circle cx="40" cy="53" r="6" fill="var(--b)"/><circle cx="60" cy="53" r="6" fill="var(--b)"/><path d="M50 36V24" stroke="#fff" stroke-width="5"/><circle cx="50" cy="21" r="5" fill="#fff"/></svg>`,
+  parcel:'<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="16" y="8" width="68" height="84" rx="12" fill="#237A74" stroke="#fff" stroke-width="5"/><path d="M50 10v80M18 50h64" stroke="#FFF1D0" stroke-width="7"/><circle cx="50" cy="50" r="12" fill="#FFD24D" stroke="#fff" stroke-width="3"/></svg>'
+};
+const STAR='M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17.1l-5.7 3.1 1.2-6.4-4.8-4.5 6.5-.8z';
+const star=(full,cls='')=>`<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><path d="${STAR}" class="${full?'star-f':'star-e'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
+// Lines (exact wording from the design; rotating lines never repeat twice in a row)
+const T={
+  how:"Turn over two cards. Same picture? They're yours!",
+  intro:{solo:'Find all the pairs! Look during the peek.',robot:"Find more pairs than Robot. Watch Robot's cards too!",two:'Take turns. Find the most pairs!'},
+  mem:['You remembered!','You knew where it was!','Great remembering!'],
+  luck:['A pair! Go again!','Same picture! Go again!'],
+  notPair:'Not a pair this time.',
+  robotTurn:"Robot's turn. Watch!",thinking:'Robot is thinking…',robotMem:'I remembered!',robotLuck:'Robot found a pair!',robotAgain:'Robot goes again.',forgot:'Hmm, I forgot where it was!',
+  tipNew:'Try a new card first!',tipSay:'Say each name out loud. It helps!',
+  look:'Look!',eyes:'Robot is covering its eyes.',allFound:'All pairs found!',yourTurn:'Your turn!'
+};
+
+// ---- settings (read through the hub, with a guard for an old cached hub.js) ----
+const set=(k,f)=>{try{return window.Hub&&typeof Hub.setting==='function'?Hub.setting(k,f):f}catch(e){return f}};
+const voiceOn=()=>set('voice',true)!==false;
+const rate=()=>{const r=Number(set('speechRate',0.9));return isFinite(r)&&r>0?Math.min(1.5,Math.max(.5,r)):.9};
+const soundOn=()=>set('soundEffects',true)!==false;
+const unlockAll=()=>set('unlockAllLevels',true)!==false;
+const defPairs=()=>{const p=Number(set('defaultPairs',6));return R.SIZES.includes(p)?p:6};
+// Game settings are read when a game starts and kept with it, so a change can't break a game in progress.
+function readCfg(pairs){
+  const ps=set('peekSeconds','auto'),n=Number(ps),on=set('peek',true)!==false;
+  return {peek:on?(ps!=='auto'&&ps!==''&&isFinite(n)&&n>0?Math.min(10,Math.max(2,Math.round(n))):R.PEEK[pairs]):0,
+    names:set('sayCardNames',true)!==false,slow:set('cardPace','normal')==='slow',glow:set('showWhereItWas',true)!==false,tips:set('tips',true)!==false};
+}
+const PACE={normal:{hold:1500,think:700,ring2:550,gap:900,again:1000},slow:{hold:2500,think:1100,ring2:850,gap:1400,again:1500}};
+const FLIP=280;
+
+const hubName=String((window.HUB&&window.HUB.name)||'').slice(0,10);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const plural=n=>n===1?'1 time':n+' times';
+
+// s is everything saved. game holds the current board; draft holds the start-screen choices.
+let s={setup:true,draft:{players:'solo',level:'easy',pairs:defPairs()},names:[hubName,''],colors:[4,0],wins:{},bests:{},recent:{},howToSeen:false,prev:[],game:null};
+// Things on screen only (never saved): cards held up after a miss, the glow, the Robot's pointer ring…
+let busy=false,robotActive=false,watchSaid=false,thinking=false,monkey=false,peekUp=false,hold=[],glowAt=-1,ringAt=-1,hop=[],built='',fromMem=false,tipTimer=0,curMsg='',curP=-1,curTip=false,lastScore=[0,0],timers=[];
+const later=(f,ms)=>{const t=setTimeout(()=>{timers=timers.filter(x=>x!==t);f()},ms);timers.push(t);return t};
+function stopAll(){timers.forEach(clearTimeout);timers=[];clearTimeout(tipTimer);busy=robotActive=thinking=monkey=peekUp=false;hold=[];hop=[];glowAt=ringAt=-1;$('board').classList.remove('wave');hush()}
+
+const gm=()=>s.game;
+const isSolo=()=>s.game.mode==='solo',isTwo=()=>s.game.mode==='two',isRobot=()=>LEVELS.includes(s.game.mode);
+const G=()=>R.replay({deck:s.game.deck,first:s.game.first,moves:s.game.moves,solo:isSolo()});
+const names=()=>{const two=s.game?isTwo():s.draft.players==='two';return [s.names[0].trim()||(two?'Player 1':'You'),two?s.names[1].trim()||'Player 2':ROBOT]};
+const stk=p=>p===0?STK.heart:s.game&&isTwo()?STK.gem:STK.robot;
+const pace=()=>PACE[s.game.cfg.slow?'slow':'normal'];
+function save(){if(window.Hub&&typeof Hub.save==='function')Hub.save('state',s)}
+
+// ---- speech: names cut in, other lines queue; nothing waits for speech ----
+const SP={ok:'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined',v:null,tapped:false};
+function pickVoice(){
+  try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+    for(const p of [/samantha/i,/aria/i,/jenny/i,/ava/i,/zira/i,/google us english/i,/female/i]){const f=vs.find(v=>p.test(v.name));if(f){SP.v=f;return}}
+    SP.v=vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null}catch(e){}
+}
+if(SP.ok){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+const plain=t=>String(t).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').replace(/­/g,'').replace(/\s+/g,' ').trim();
+function say(text,cut,onEnd){
+  const t=plain(text);
+  if(!SP.ok||!SP.tapped||!voiceOn()||!t)return false;
+  try{if(cut)speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t);if(SP.v){u.voice=SP.v;u.lang=SP.v.lang}else u.lang='en-US';
+    u.rate=rate();if(onEnd){u.onend=onEnd;u.onerror=onEnd}speechSynthesis.speak(u);return true}catch(e){return false}
+}
+function hush(){if(SP.ok)try{speechSynthesis.cancel()}catch(e){}}
+const sayName=n=>{if(s.game.cfg.names)say(cap(n)+'!',true)};
+
+// ---- sounds (Web Audio, no files) ----
+let AC=null;
+function audio(){
+  if(!soundOn())return null;
+  try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}
+}
+function tone(type,f0,f1,dur,gain,at=0){
+  const a=audio();if(!a)return;
+  try{const t=a.currentTime+at,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.03)}catch(e){}
+}
+const SFX={
+  tick:()=>tone('triangle',660,880,.06,.12),
+  fwip:()=>tone('sine',520,360,.09,.1),
+  chime:n=>[1047,1319,1568].slice(0,n).forEach((f,i)=>tone('sine',f,f,.11,.1,i*.11)),
+  ding:()=>tone('sine',1320,1320,.3,.08),
+  sweep:()=>tone('sine',200,600,.25,.06),
+  blip:(i,at)=>tone('sine',[660,880,1100][i],[660,880,1100][i],.08,.1,at),
+  fanfare:()=>[523,659,784,1047].forEach((f,i)=>tone('triangle',f,f,.15,.1,i*.14)),
+  soft:()=>tone('sine',659,659,.35,.08)
+};
+function firstTap(){
+  if(SP.tapped)return;SP.tapped=true;audio();
+  if(SP.ok&&voiceOn())try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+}
+addEventListener('pointerdown',firstTap,true);addEventListener('keydown',firstTap,true);
+
+// ---- message line ----
+function msg(text,p=-1,tip=false){
+  const st=p>=0&&s.game?`<i class="stk" style="${tint(s.colors[p])}">${stk(p)}</i>`:'';
+  $('msg').innerHTML=text?`<span class="m${tip?' tip':''}">${st}${esc(text)}</span>`:'';
+  curMsg=text;curP=p;curTip=tip;
+}
+function rot(key,arr){
+  const g=s.game,last=g.rot[key];let i;
+  do i=Math.floor(Math.random()*arr.length);while(arr.length>1&&i===last);
+  g.rot[key]=i;return arr[i];
+}
+
+// ---- drawing ----
+function buildBoard(){
+  const g=s.game,n=g.deck.length,cols=R.COLS[g.pairs],b=$('board');
+  b.style.setProperty('--c',cols);b.style.setProperty('--r',n/cols);
+  b.innerHTML=g.deck.map((_,i)=>`<button class="card dn" style="--i:${i}" data-i="${i}"><span class="in"><span class="back"></span><span class="face"><span class="em"></span><span class="nm"></span><i class="own"></i></span></span></button>`).join('');
+  [...b.children].forEach((e,i)=>e.onclick=()=>tap(i));
+  built=g.id;
+}
+function draw(){
+  document.body.classList.toggle('setup',s.setup);
+  setupDraw();
+  const g=s.game;
+  if(!g)return;
+  if(built!==g.id)buildBoard();
+  const G0=G(),nm=names(),cols=R.COLS[g.pairs],b=$('board');
+  const live=!s.setup&&g.phase==='play'&&!busy&&!robotActive&&!G0.over;
+  b.classList.toggle('live',live);
+  b.style.setProperty('--ra',COLORS[s.colors[1]][1]);
+  [...b.children].forEach((e,i)=>{
+    const o=G0.owner[i],won=o>=0,up=won||G0.up.includes(i)||hold.includes(i)||peekUp,c=R.card(g.deck[i]);
+    e.className='card '+(won?'won':up?'up':'dn')+(glowAt===i?' glow':'')+(ringAt===i?' ring':'')+(hop.includes(i)?' hop':'');
+    if(up&&e.dataset.f!=='1'){e.querySelector('.em').textContent=c.e;e.querySelector('.nm').textContent=c.show;e.dataset.f='1'}
+    const own=e.querySelector('.own'),key=won?o+':'+s.colors[o]:'';
+    if(own.dataset.k!==key){own.innerHTML=won?stk(o):'';own.dataset.k=key;e.style.cssText=`--i:${i};`+(won?tint(s.colors[o]):'')}
+    const where=`row ${(i/cols|0)+1}, column ${i%cols+1}`;
+    e.setAttribute('aria-label',won?`${cap(c.name)}, ${nm[o]==='You'?'your':nm[o]+"'s"} pair`:up?`${cap(c.name)}, ${where}`:`Card, ${where}`);
+    e.setAttribute('aria-disabled',live&&!up?'false':'true');
+  });
+  chips(G0);
+  $('again').textContent=g.phase==='over'?'Play again':'New game';
+  document.body.classList.toggle('ended',!s.setup&&g.phase==='over'&&!$('end').hidden);
+}
+function chips(G0){
+  const g=s.game,nm=names(),w=s.wins[g.mode]||[0,0],solo=isSolo();
+  const tok=(p,html,style)=>{const t=$('t'+p);if(t.dataset.h!==html+style){t.innerHTML=html;t.style.cssText=style;t.dataset.h=html+style}};
+  const num=(p,v)=>{const e=$('s'+p);if(e.textContent!==String(v)){const bump=e.textContent!==''&&G0.score[p]>lastScore[p];e.textContent=v;if(bump){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}};
+  if(solo){
+    const best=s.bests[g.pairs];
+    tok(0,STK.heart,tint(s.colors[0]));num(0,`${G0.score[0]} / ${g.pairs}`);$('n0').textContent='Pairs';
+    tok(1,STK.parcel,'');num(1,G0.stats[0].flips);$('n1').textContent='Flips'+(best?`\nBest ${best.flips}`:'');
+  }else{
+    for(const p of [0,1]){
+      tok(p,p===1&&monkey?'🙈':stk(p),tint(s.colors[p]));num(p,G0.score[p]);
+      const dots=p===1&&thinking&&isRobot()?'<i class="dots" aria-hidden="true"><i></i><i></i><i></i></i>':'';
+      $('n'+p).innerHTML=`${esc(nm[p])}${dots}\n${w[p]} ${w[p]===1?'win':'wins'}`;
+    }
+  }
+  lastScore=G0.score.slice();
+  // While a not-a-pair is still showing, the turn stays with the player who turned them.
+  const t=hold.length&&G0.last?G0.last.p:G0.turn;
+  $('p0').className=(solo||(!G0.over&&t===0&&!robotActive)?'on':'')+(solo?' stack':'');
+  $('p1').className=!solo&&!G0.over&&(robotActive||(t===1&&!isRobot()))?'on':'';
+}
+const isOpen=p=>unlockAll()||p===R.SIZES[0]||((s.bests[R.SIZES[R.SIZES.indexOf(p)-1]]||{}).stars||0)>=2;
+function setupDraw(){
+  const d=s.draft,solo=d.players==='solo',two=d.players==='two';
+  if(!isOpen(d.pairs))d.pairs=[...R.SIZES].reverse().find(isOpen);
+  $('pl-'+d.players).checked=$(d.level).checked=$('z'+d.pairs).checked=true;
+  $('l0').textContent=two?'Player 1 name':'Your name';$('c0').setAttribute('aria-label',two?'Player 1 color':'Your color');
+  $('w1').hidden=!two;$('lv').hidden=d.players!=='robot';
+  for(const p of [0,1]){
+    if($('name'+p).value!==s.names[p])$('name'+p).value=s.names[p];
+    [...$('c'+p).children].forEach((b,i)=>b.setAttribute('aria-pressed',s.colors[p]===i));
+  }
+  for(const p of R.SIZES){
+    const open=isOpen(p),b=s.bests[p],st=b?b.stars:0,lab=$('z'+p).parentNode;
+    lab.classList.toggle('locked',!open);
+    $('zs'+p).innerHTML=!open?'🔒':solo?[0,1,2].map(i=>star(i<st)).join(''):'';
+    $('z'+p).setAttribute('aria-label',`${p*2} cards`+(!open?', locked':solo?`, best ${st} ${st===1?'star':'stars'}`:''));
+  }
+  const best=s.bests[d.pairs];
+  $('best').hidden=!solo||!best;if(best)$('best').textContent=`Best: ${best.flips} flips`;
+  $('back').hidden=!s.game||s.game.phase==='over';
+  $('reset').hidden=!Object.keys(s.wins).length;
+}
+
+// ---- a game ----
+function newGame(mode,pairs,first){
+  stopAll();
+  const deck=R.buildDeck(pairs,s.prev||[],Math.random);
+  s.prev=[...new Set(deck)];
+  s.game={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),mode,pairs,deck,first:mode==='solo'?0:first,moves:[],phase:'ready',mem:[],
+    cfg:readCfg(pairs),forgot:0,tip:'',tipDone:false,startedAt:0,endedAt:0,rot:{},done:false,result:null};
+  s.setup=false;$('end').hidden=true;save();draw();scrollTo(0,0);showReady(true);
+}
+function showReady(speak){
+  const g=s.game,kind=isSolo()?'solo':isTwo()?'two':'robot';
+  if(g.phase==='peek')g.phase='ready';
+  msg('');
+  $('how').hidden=s.howToSeen;$('how').textContent=T.how;
+  $('intro').textContent=T.intro[kind];
+  $('peek').textContent=g.cfg.peek?'Peek! 👀':"Let's play!";
+  $('ready').hidden=false;$('end').hidden=true;
+  draw();
+  if(speak){if(!s.howToSeen)say(T.how);say(T.intro[kind])}
+  try{$('peek').focus({preventScroll:true})}catch(e){}
+}
+function wiggle(){const b=$('peek');b.classList.remove('wig');void b.offsetWidth;b.classList.add('wig');setTimeout(()=>b.classList.remove('wig'),400)}
+$('ready').onclick=e=>{if(!e.target.closest('.panel'))wiggle()};
+$('peek').onclick=()=>{
+  const g=s.game;s.howToSeen=true;$('ready').hidden=true;hush();
+  if(!g.cfg.peek){g.phase='play';save();draw();turnStart(true);return}
+  g.phase='peek';save();
+  const n=g.deck.length,waveMs=FLIP+(n-1)*35;
+  $('board').classList.add('wave');peekUp=true;monkey=isRobot();draw();SFX.sweep();
+  msg(isRobot()?`${T.look} ${T.eyes}`:T.look);say(T.look);if(isRobot())say(T.eyes);
+  later(()=>{peekUp=false;draw();
+    later(()=>{$('board').classList.remove('wave');monkey=false;g.phase='play';g.startedAt=Date.now();save();draw();
+      try{$('board').children[0].focus({preventScroll:true})}catch(e){}
+      turnStart(true)},waveMs);
+  },waveMs+g.cfg.peek*1000);
+};
+
+// A turn begins: the Robot plays, or the board opens for a person.
+function turnStart(announce){
+  const G0=G();
+  if(G0.over){record();return showEnd()}
+  if(isRobot()&&G0.turn===1)return robotTurn(false);
+  robotActive=false;busy=false;thinking=false;
+  if(announce){const p=G0.turn,line=isTwo()?`${names()[p]}'s turn`:T.yourTurn;msg(line,p);say(line)}
+  draw();showTip();
+}
+function tap(i){
+  const g=s.game;
+  if(!g||s.setup)return;
+  if(g.phase==='ready')return wiggle();
+  if(g.phase!=='play')return;
+  if(robotActive)return watch();
+  if(busy)return;
+  if(!R.legal({deck:g.deck,first:g.first,moves:g.moves,solo:isSolo()},i))return;
+  flip(i);
+}
+function watch(){
+  if(curMsg===T.robotTurn)return;
+  msg(T.robotTurn,1);
+  if(!watchSaid){watchSaid=true;say(T.robotTurn)}
+}
+// Turn one card over (anyone). The Robot notices it with its own chance; the peek never gets here.
+function flip(i){
+  const g=s.game,before=G(),p=before.turn,firstFlip=!before.up.length,c=R.card(g.deck[i]);
+  g.moves.push(i);
+  if(!g.startedAt)g.startedAt=Date.now();
+  if(isRobot())g.mem=R.observe(g.mem,i,g.deck[i],g.mode);
+  const after=G();
+  if(!firstFlip&&!after.last.pair)hold=[after.last.a,after.last.b];
+  if(p===0||!isRobot())clearTip();
+  save();SFX.tick();sayName(c.name);
+  if(firstFlip){draw();msg(isRobot()&&p===1?`${cap(c.name)}!`:`${cap(c.name)}! Find the other one.`,p);return}
+  busy=true;draw();msg(`${cap(c.name)}!`,p);
+  if(after.over)record(true);
+  later(()=>settle(after),600);
+}
+// The second card is up: a pair, or not a pair this time.
+function settle(G1){
+  const g=s.game,L=G1.last,p=L.p,bot=isRobot()&&p===1,P=pace(),first=R.card(g.deck[L.a]);
+  if(L.pair){
+    if(isRobot())g.mem=R.forget(g.mem,[L.a,L.b]);
+    SFX.chime((bot?fromMem:L.memory)?3:2);hop=[L.a,L.b];later(()=>{hop=[];draw()},620);
+    if(bot){const t1=fromMem?T.robotMem:T.robotLuck;msg(`${t1} ${T.robotAgain}`,1);say(t1)}
+    else if(L.memory){const t1=rot('mem',T.mem);msg(`${t1} Go again!`,p);say(t1)}
+    else{const t1=rot('luck',T.luck);msg(t1,p);say(t1)}
+    if(!bot)tipCheck(G1,p);
+    save();draw();
+    if(G1.over){later(()=>{msg(T.allFound);say(T.allFound);later(showEnd,1500)},1000);return}
+    if(bot)later(()=>robotTurn(true),P.again);
+    else later(()=>{busy=false;draw();showTip()},FLIP+700-600);
+    return;
+  }
+  const seenBefore=L.label==='missed-match';
+  const glow=!bot&&seenBefore&&!isTwo()&&g.cfg.glow;
+  let line=T.notPair;
+  if(bot&&seenBefore&&g.forgot<2){g.forgot++;line=T.forgot}
+  if(glow){
+    const who=R.PLURAL[first.name]?'were':'was';
+    later(()=>{glowAt=L.other;SFX.ding();draw();const t=`The other ${first.name} ${who} here!`;msg(t,p);say(t)},FLIP);
+  }else{msg(line,p);say(line)}
+  if(!bot)tipCheck(G1,p);
+  save();
+  const back=Math.max(FLIP+P.hold,glow?FLIP+600+1200:0)-600;
+  later(()=>{hold=[];glowAt=-1;SFX.fwip();draw();
+    later(()=>{if(isSolo()){busy=false;draw();showTip()}else turnStart(true)},FLIP);
+  },back);
+}
+// Strategy tips: hers only, never in 2 players, at most one per game, shown at the start of her next turn.
+function tipCheck(G1,p){
+  const g=s.game;
+  if(!g.cfg.tips||g.tipDone||isTwo()||p!==0)return;
+  const st=G1.stats[0];
+  if(st.startReflips>=2)g.tip=T.tipNew;else if(st.missedMatch>=2)g.tip=T.tipSay;else return;
+  g.tipDone=true;
+}
+function showTip(){
+  const g=s.game;
+  if(!g||!g.tip||robotActive||G().turn!==0)return;
+  const t=g.tip,was=[curMsg,curP];g.tip='';save();
+  msg('💡 '+t,-1,true);say(t);
+  clearTimeout(tipTimer);tipTimer=setTimeout(()=>{if(curMsg==='💡 '+t)msg(was[0],was[1])},3000);
+}
+function clearTip(){clearTimeout(tipTimer)}
+
+// The Robot's turn: one readable step at a time. Flip 1 waits for "Robot's turn. Watch!" (0.7–2.0 s).
+function robotTurn(again){
+  const g=s.game,P=pace(),t0=Date.now();
+  robotActive=true;busy=true;thinking=true;watchSaid=!again;fromMem=false;
+  let spoken=false,ended=false;
+  if(again)msg(T.thinking,1);else{msg(T.robotTurn,1);spoken=say(T.robotTurn,false,()=>{ended=true})}
+  draw();
+  const G0=G();
+  if(G0.up.length){later(()=>second(G0.up[0]),P.think);return}
+  const min=P.think,max=2000;
+  const check=()=>{
+    const el=Date.now()-t0;
+    if(el<min-350||(spoken&&!ended&&el<max-350))return later(check,50);
+    const a=R.choose(g.mem,R.faceDown(G()),g.mode,Math.random,null);
+    ringAt=a;draw();
+    later(()=>{ringAt=-1;thinking=false;flip(a);second(a)},350);
+  };
+  later(check,Math.max(0,min-350));
+}
+function second(a){
+  const g=s.game,P=pace();
+  later(()=>{
+    const down=R.faceDown(G()),first={pos:a,name:g.deck[a]};
+    const b=R.choose(g.mem,down,g.mode,Math.random,first);
+    fromMem=R.recall(g.mem,first.name,a,down)===b;
+    thinking=false;ringAt=b;draw();
+    later(()=>{ringAt=-1;flip(b)},P.gap-P.ring2);
+  },P.ring2);
+}
+
+// ---- the end ----
+// Called once, at the last pair: tallies, bests and the progress report.
+function record(){
+  const g=s.game;
+  if(g.done)return;
+  const G0=G(),sc=G0.score,me=G0.stats[0];
+  g.done=true;g.phase='over';g.endedAt=Date.now();
+  const res={};
+  if(isSolo()){
+    const st=R.stars(g.pairs,me.flips),b=s.bests[g.pairs];
+    res.stars=st;res.newBest=!!b&&me.flips<b.flips;
+    if(!b||me.flips<b.flips)s.bests[g.pairs]={flips:me.flips,stars:Math.max(st,b?b.stars:0)};
+    const r=(s.recent[g.pairs]=(s.recent[g.pairs]||[]).concat(st).slice(-3));
+    const i=R.SIZES.indexOf(g.pairs);
+    if(i<R.SIZES.length-1&&r.length>=2&&r[r.length-1]===3&&r[r.length-2]===3)res.suggest=R.SIZES[i+1]*2;
+  }else if(sc[0]!==sc[1])(s.wins[g.mode]??=[0,0])[sc[0]>sc[1]?0:1]++;
+  g.result=res;
+  report(G0);save();
+}
+// One progress report per finished game. Never includes names.
+function report(G0){
+  if(!window.Hub||typeof Hub.track!=='function')return;
+  const g=s.game,sc=G0.score,ms=g.startedAt?Math.max(0,g.endedAt-g.startedAt):0;
+  if(isTwo()){
+    const st=G0.stats;
+    Hub.track({skill:'play.two-player',item:'memory-match:'+g.pairs,correct:true,firstTry:true,hints:0,ms,
+      data:{result:sc[0]===sc[1]?'draw':sc[0]>sc[1]?'p1':'p2',pairs:g.pairs,score:sc,wasted:st.map(x=>x.wasted),chances:st.map(x=>x.chances),remembered:st.map(x=>x.remembered)}});
+    return;
+  }
+  const me=G0.stats[0],solo=isSolo();
+  const data={mode:solo?'solo':'robot',pairs:g.pairs,peek:g.cfg.peek,flips:me.flips,found:sc[0],chances:me.chances,remembered:me.remembered,
+    missedMatch:me.missedMatch,nearMiss:me.nearMiss,reflips:me.reflips,wasted:me.wasted};
+  let correct;
+  if(solo){data.stars=g.result.stars;correct=g.result.stars>=2}
+  else{const r=sc[0]>sc[1]?'win':sc[0]<sc[1]?'loss':'draw';Object.assign(data,{result:r,robot:g.mode,robotPairs:sc[1],first:g.first?'robot':'player'});correct=r!=='loss'}
+  Hub.track({skill:'memory.location',level:R.level(g.pairs),item:`memory-match:${solo?'solo':g.mode}:${g.pairs}`,correct,firstTry:correct&&me.wasted===0,hints:0,ms,error:me.firstWaste,data});
+}
+function showEnd(){
+  const g=s.game;
+  if(!g||s.setup)return;
+  record();
+  const G0=G(),sc=G0.score,me=G0.stats[0],nm=names(),res=g.result||{},rem=me.remembered;
+  let h='',speak=[],happy=false;
+  if(isSolo()){
+    const title=`All ${g.pairs} pairs in ${me.flips} flips!`;speak.push(title);
+    h+=`<p class="ttl" id="et">${title}</p><div class="stars" role="img" aria-label="${res.stars} ${res.stars===1?'star':'stars'} out of 3">`+
+      [0,1,2].map(k=>`<span class="slot">${star(false)}${k<res.stars?star(true,'full').replace('<svg','<svg style="--k:'+k+'"'):''}</span>`).join('')+'</div>';
+    if(res.newBest){h+='<p class="ribbon">New best!</p>';speak.push('New best!');happy=true}
+    if(rem){const t=`You remembered ${plural(rem)}!`;h+=`<p class="line">${t}</p>`;speak.push(t)}
+    if(res.suggest){const t=`Try ${res.suggest} cards next time?`;h+=`<p class="sug">${t}</p>`;speak.push(t)}
+    for(let k=0;k<res.stars;k++)SFX.blip(k,k*.4);
+  }else{
+    const win=sc[0]>sc[1],tie=sc[0]===sc[1];
+    const title=tie?"It's a tie!":isTwo()?`${nm[win?0:1]} wins!`:win?'You win! 🎉':'Robot wins this time.';
+    speak.push(title);happy=isRobot()&&win;
+    h+=`<p class="ttl" id="et">${esc(title)}</p><div class="counts">`+[0,1].map(p=>`<div class="${tie||(p===0)===win?'lead':''}" style="${tint(s.colors[p])}"><i>${stk(p)}</i><span>${esc(nm[p])}</span> ${sc[p]}</div>`).join('')+'</div>';
+    if(isRobot()){const t=rem?`You remembered ${plural(rem)}!`:'Good game!';h+=`<p class="line">${t}</p>`;speak.push(t)}
+    if(!happy)SFX.soft();
+  }
+  if(happy){SFX.fanfare();const cs=[COLORS[s.colors[0]][1],COLORS[s.colors[1]][1]];
+    for(let k=0;k<12;k++)h+=`<i class="conf" style="left:${5+Math.random()*90}%;background:${cs[k%2]};animation-delay:${(Math.random()*.4).toFixed(2)}s"></i>`}
+  h+='<div class="btns"><button class="big" id="eAgain">Play again</button><button class="out" id="ePlayers">Players</button></div>';
+  $('endp').innerHTML=h;$('end').hidden=false;$('ready').hidden=true;
+  $('eAgain').onclick=()=>$('again').onclick();$('ePlayers').onclick=()=>$('players').onclick();
+  busy=true;robotActive=false;thinking=false;draw();
+  speak.forEach(t=>say(t));
+  try{$('eAgain').focus({preventScroll:true})}catch(e){}
+}
+
+// ---- buttons and the start screen ----
+$('again').onclick=()=>{const g=s.game;newGame(g.mode,g.pairs,g.phase==='over'?1-g.first:g.first)};
+$('players').onclick=()=>{s.setup=true;stopAll();save();draw();scrollTo(0,0)};
+$('back').onclick=()=>{s.setup=false;save();resume()};
+$('reset').onclick=()=>{s.wins={};save();draw()};
+$('go').onclick=()=>{const d=s.draft;newGame(d.players==='two'?'two':d.players==='robot'?d.level:'solo',d.pairs,0)};
+$('sizes').innerHTML=R.SIZES.map(p=>`<label><input type="radio" name="pairs" id="z${p}" value="${p}"><span class="zn" aria-hidden="true">${p*2}</span><span class="zs" id="zs${p}" aria-hidden="true"></span></label>`).join('');
+for(const p of [0,1]){
+  $('c'+p).innerHTML=COLORS.map((c,i)=>`<button aria-label="${c[0]}" style="${tint(i)}">${p?STK.gem:STK.heart}</button>`).join('');
+  // Choosing the other player's color swaps the two, so they never match.
+  [...$('c'+p).children].forEach((b,i)=>b.onclick=()=>{if(s.colors[1-p]===i)s.colors[1-p]=s.colors[p];s.colors[p]=i;save();draw()});
+  $('name'+p).oninput=e=>{s.names[p]=e.target.value.slice(0,10);save()};
+  $('name'+p).onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+}
+for(const e of document.querySelectorAll('.seg input')){
+  e.onclick=ev=>{
+    if(e.name!=='pairs'||isOpen(+e.value)){$('lock').hidden=true;return}
+    // A locked size keeps the current choice and says what opens it.
+    ev.preventDefault();const prev=R.SIZES[R.SIZES.indexOf(+e.value)-1]*2;
+    $('lock').textContent=`Get ★★ on ${prev} cards first!`;$('lock').hidden=false;say(`Get two stars on ${prev} cards first!`,true);
+  };
+  e.onchange=()=>{s.draft[e.name]=e.name==='pairs'?+e.value:e.value;save();setupDraw()};
+}
+// Arrow keys move between cards (bonus for keyboards)
+$('board').onkeydown=e=>{
+  const i=+(e.target.dataset&&e.target.dataset.i);if(!s.game||isNaN(i))return;
+  const n=s.game.deck.length,c=R.COLS[s.game.pairs],r=i-i%c;
+  const j={ArrowRight:(i+1)%n,ArrowLeft:(i-1+n)%n,ArrowDown:(i+c)%n,ArrowUp:(i-c+n)%n,Home:r,End:r+c-1}[e.key];
+  if(j!==undefined){e.preventDefault();$('board').children[j].focus()}
+};
+
+// Back into a game (after a reload or "Back to game"), exactly where it was.
+function resume(){
+  const g=s.game;stopAll();$('end').hidden=true;
+  if(!g||g.phase==='over'){s.setup=true;draw();return}
+  draw();
+  if(g.phase==='ready'||g.phase==='peek')return showReady(false);
+  $('ready').hidden=true;
+  const G0=G();
+  if(G0.over){record();draw();return showEnd()}
+  if(isRobot()&&G0.turn===1)return robotTurn(true);
+  if(G0.up.length){const c=R.card(g.deck[G0.up[0]]);msg(`${cap(c.name)}! Find the other one.`,G0.turn);draw()}
+  else turnStart(true);
+}
+
+// Load what was saved. Anything that doesn't look right is ignored.
+function load(){
+  const o=window.Hub&&typeof Hub.load==='function'?Hub.load('state',null):null;
+  if(!o||typeof o!=='object')return;
+  const isInt=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
+  if(Array.isArray(o.names)&&o.names.length===2&&o.names.every(x=>typeof x==='string'))s.names=o.names.map(x=>x.slice(0,10));
+  if(Array.isArray(o.colors)&&o.colors.length===2&&o.colors.every(c=>isInt(c,0,COLORS.length-1))&&o.colors[0]!==o.colors[1])s.colors=o.colors;
+  const d=o.draft||{};
+  s.draft={players:PLAYERS.includes(d.players)?d.players:'solo',level:LEVELS.includes(d.level)?d.level:'easy',pairs:R.SIZES.includes(d.pairs)?d.pairs:defPairs()};
+  if(o.wins&&typeof o.wins==='object')for(const m of MODES){const w=o.wins[m];if(Array.isArray(w)&&w.length===2&&w.every(x=>isInt(x,0,1e6)))s.wins[m]=w}
+  if(o.bests&&typeof o.bests==='object')for(const p of R.SIZES){const b=o.bests[p];if(b&&isInt(b.flips,p*2,1e4)&&isInt(b.stars,1,3))s.bests[p]={flips:b.flips,stars:b.stars}}
+  if(o.recent&&typeof o.recent==='object')for(const p of R.SIZES){const r=o.recent[p];if(Array.isArray(r)&&r.every(x=>isInt(x,1,3)))s.recent[p]=r.slice(-3)}
+  s.howToSeen=o.howToSeen===true;
+  if(Array.isArray(o.prev)&&o.prev.every(x=>typeof x==='string'))s.prev=o.prev.slice(0,10);
+  const g=o.game;
+  if(g&&typeof g==='object'&&MODES.includes(g.mode)&&R.SIZES.includes(g.pairs)&&R.validDeck(g.deck)&&g.deck.length===g.pairs*2&&Array.isArray(g.moves)&&PHASES.includes(g.phase)){
+    const first=g.mode==='solo'?0:g.first?1:0,game={deck:g.deck,first,moves:[],solo:g.mode==='solo'};
+    let ok=true;for(const m of g.moves){if(!R.legal(game,m)){ok=false;break}game.moves.push(m)}
+    const c=g.cfg||{},cfg=readCfg(g.pairs);
+    const okCfg=c&&isInt(c.peek,0,10);
+    if(ok)s.game={id:typeof g.id==='string'?g.id:'g'+Date.now(),mode:g.mode,pairs:g.pairs,deck:g.deck,first,moves:game.moves,phase:g.phase,
+      mem:Array.isArray(g.mem)?g.mem.filter(m=>m&&isInt(m.pos,0,g.deck.length-1)&&m.name===g.deck[m.pos]).slice(0,R.ROBOT[g.mode]?R.ROBOT[g.mode].memory:0):[],
+      cfg:okCfg?{peek:c.peek,names:c.names!==false,slow:c.slow===true,glow:c.glow!==false,tips:c.tips!==false}:cfg,
+      forgot:isInt(g.forgot,0,2)?g.forgot:0,tip:[T.tipNew,T.tipSay].includes(g.tip)?g.tip:'',tipDone:g.tipDone===true,
+      startedAt:isInt(g.startedAt,0,Date.now())?g.startedAt:0,endedAt:isInt(g.endedAt,0,Date.now())?g.endedAt:0,rot:g.rot&&typeof g.rot==='object'?g.rot:{},
+      done:g.done===true,result:g.result&&typeof g.result==='object'?g.result:null};
+  }
+  s.setup=o.setup!==false;
+}
+load();
+if(!s.game||s.game.phase==='over')s.setup=true;
+draw();
+if(!s.setup)resume();
+}
+</script>
+</body>
+</html>
