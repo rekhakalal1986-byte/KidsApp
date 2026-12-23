@@ -23,6 +23,26 @@ window.SETTINGS = {
 
 window.GAMES = [
   {
+    id: "dots-and-boxes",
+    title: "Dots and Boxes",
+    description: "Build fences in the garden. Close a box to grow a flower!",
+    emoji: "🌼",
+    color: "#BBF7D0",
+    category: "Board Games",
+    added: "2026-12-22",
+    status: "ready",
+  },
+  {
+    id: "tic-tac-toe",
+    title: "Tic Tac Toe",
+    description: "Get three in a row on the beach.",
+    emoji: "⭕",
+    color: "#FDE7B0",
+    category: "Board Games",
+    added: "2026-12-22",
+    status: "ready",
+  },
+  {
     id: "pet-puzzle-pals",
     title: "Pet Puzzle Pals",
     description: "Watch, remember and spot the rule with Pip the puppy.",

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Keep these meta tags: they make the game fit the iPad screen and stay full-screen from the Home Screen -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dots and boxes">
+<meta name="theme-color" content="#7cc35a">
+<title>Dots and Boxes</title>
+<link rel="icon" href="../../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#9fdcf3;--sky2:#dff5fb;--lawn:#7cc35a;--lawn2:#8dd069;--hedge:#3f8f4a;--shade:#4f9140;--ink:#12301a;--fence:#fff;--fence2:#c3ccd0;--soil:#8b5a3a;--soil2:#744829;--field:#fff;--go:#a81f5e}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--sky:#132644;--sky2:#2b4a70;--lawn:#1f4d38;--lawn2:#255a42;--hedge:#17402f;--shade:#12331f;--ink:#f0fbe9;--fence:#e6edf2;--fence2:#8fa1ad;--soil:#5b3b2a;--soil2:#482d20;--field:#143526}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--lawn);color:var(--ink);font:600 17px/1.35 "Grandstander",ui-rounded,"SF Pro Rounded","Comic Sans MS",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(220px,1fr) auto;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,select{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header: the first row sits beside the 🏠 button, so it keeps 72px clear on both sides */
+header{position:relative;background:linear-gradient(var(--sky),var(--sky2));text-align:center;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 30px max(16px,env(safe-area-inset-left,0px))}
+h1{margin:0 0 6px;min-height:60px;display:grid;place-items:center;padding:0 64px;font-size:24px;line-height:1.1;font-weight:800}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px;margin:auto}
+.score>div{display:grid;grid-template-columns:52px auto;justify-content:center;align-items:center;column-gap:8px;text-align:left;padding:4px 6px;border-radius:16px;border:3px solid transparent}
+.score .on{border-color:var(--ink)}
+.score svg{width:52px;height:52px;grid-row:1/3}
+.score b{font-size:36px;line-height:1;font-weight:800}
+.score span{white-space:pre;overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:1.2}
+body.setup .score{display:none}body.setup h1{font-size:clamp(26px,7vw,36px);margin:0 0 10px}
+.hedge{position:absolute;left:0;bottom:-1px;width:100%;height:24px}
+
+/* start screen */
+body.setup{height:auto;min-height:100%;grid-template:auto 1fr/minmax(0,1fr)}
+body.setup main,body.setup footer,body:not(.setup) #setup{display:none}
+#setup{display:grid;gap:18px;align-content:start;width:100%;max-width:540px;margin:auto;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));grid-row:2;align-self:start}
+.col{display:grid;gap:18px;align-content:start}
+.seg{border:0;margin:0;padding:0}
+.seg legend{padding:0 0 4px;font-size:16px}
+.seg>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;border-radius:18px;background:var(--field)}
+.seg label{position:relative;display:grid;place-items:center;height:60px;border-radius:14px;cursor:pointer;font-size:18px}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg label:has(:checked){background:var(--go);color:#fff}
+.seg label:has(:focus-visible){outline:3px solid var(--ink)}
+.who{display:grid;gap:8px}
+.who[hidden],.seg[hidden]{display:none}
+.who label{font-size:16px}
+.who input{display:block;width:100%;height:60px;margin-top:4px;padding:0 16px;border:0;border-radius:16px;font:inherit;font-size:20px;color:inherit;background:var(--field);-webkit-user-select:text;user-select:text}
+.who input::placeholder{color:inherit;opacity:.6}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.cols button{height:60px;padding:4px;border:3px solid transparent;border-radius:16px;background:var(--lawn2)}
+.cols button[aria-pressed=true]{border-color:var(--ink);background:var(--field)}
+.cols svg{display:block;width:100%;height:100%}
+#go{height:64px;border:0;border-radius:20px;background:var(--go);color:#fff;font-size:22px;font-weight:800;box-shadow:0 5px 0 #6d1440}
+#go:active{transform:translateY(4px);box-shadow:0 1px 0 #6d1440}
+.more{display:flex;justify-content:center;gap:20px;margin-top:-8px}
+.more button{min-height:60px;padding:0 12px;border:0;background:none;text-decoration:underline;text-underline-offset:3px}
+.more button[hidden]{display:none}
+@media (min-width:900px){
+  #setup{max-width:900px;grid-template-columns:1fr 1fr;column-gap:36px;align-self:center}
+  #go,.more{grid-column:1/3}
+  #go{width:min(100%,420px);justify-self:center}
+}
+
+/* board */
+main{overflow:clip;display:grid;grid-template-rows:auto minmax(0,1fr);padding:6px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+#msg{margin:0;text-align:center;font-size:22px;font-weight:800;line-height:1.3;min-height:1.3em}
+.fit{container-type:size;display:grid;place-items:center}
+.board{position:relative;width:min(100cqw,100cqh,720px);aspect-ratio:1}
+#art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#edges button{position:absolute;border:0;background:none;padding:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);outline:0}
+#edges button::after{content:"";position:absolute;background:var(--fence);opacity:0;border-radius:9px}
+#edges .h::after{left:12%;right:12%;top:44%;height:12%}
+#edges .v::after{top:12%;bottom:12%;left:44%;width:12%}
+#edges button:not(:disabled):active::after,#edges button:focus-visible::after{opacity:.75}
+@media (hover:hover){#edges button:not(:disabled):hover::after{opacity:.5}}
+#edges button:disabled{cursor:default}
+.grow{animation:grow .35s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes grow{from{transform:scale(.2) rotate(-60deg)}}
+.rise{animation:rise .2s ease-out}
+@keyframes rise{from{opacity:0}}
+
+footer{padding:6px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:560px;margin:auto}
+footer button{height:60px;border-radius:18px;font-weight:800;font-size:18px;background:none;border:2px solid var(--ink)}
+#again{background:var(--go);border:0;color:#fff}
+footer button:disabled{opacity:.45;cursor:default}
+footer button:not(:disabled):active{transform:translateY(2px)}
+
+/* wide screens (laptop, iPad landscape, phone on its side): scores and buttons left, board right */
+@media (orientation:landscape) and (min-aspect-ratio:5/4){
+  body:not(.setup){grid-template:auto minmax(0,1fr)/minmax(300px,.8fr) minmax(0,1.2fr)}
+  main{grid-column:2;grid-row:1/3;padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+  footer{grid-column:1;align-self:center;grid-template-columns:1fr;max-width:340px}
+  header{border-bottom-right-radius:36px;padding-bottom:18px}
+  .shore,.hedge{display:none}
+  body:not(.setup) .score{grid-template-columns:1fr;max-width:300px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  body:not(.setup) .score{grid-template-columns:1fr 1fr}
+  footer{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
+  footer button{font-size:15px;padding:0 4px;white-space:nowrap}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Dots and Boxes</h1>
+  <div class="score">
+    <div id="p0"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#f0"/></svg><b id="s0">0</b><span id="n0">You</span></div>
+    <div id="p1"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#f1"/></svg><b id="s1">0</b><span id="n1">Robot</span></div>
+  </div>
+  <svg class="hedge" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12Q12 0 28 8Q44-3 62 8Q80 0 96 9Q114-2 134 8Q150 0 170 9Q190-3 208 8Q226 0 242 9Q262-2 280 8Q298 0 314 9Q334-3 352 8Q370 0 400 10V24H0Z" fill="var(--hedge)"/><path d="M0 18Q100 12 200 18T400 17V24H0Z" fill="var(--lawn)"/></svg>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="f0"><g id="pet"></g><circle cx="50" cy="50" r="16" fill="#6b3d1c"/><circle cx="48" cy="48" r="11" fill="#8a5528"/></g>
+  <g id="f1"><g id="pet2"></g><circle cx="50" cy="50" r="10" fill="#ffe26a"/><circle cx="48" cy="48" r="5" fill="#fff3b8"/></g>
+</defs></svg>
+
+<section id="setup" aria-label="Game setup">
+  <div class="col">
+    <fieldset class="seg"><legend>Who's playing?</legend><div>
+      <label><input type="radio" name="players" id="pl1" value="1">1 player</label>
+      <label><input type="radio" name="players" id="pl2" value="2">2 players</label></div></fieldset>
+    <div class="who"><label><span id="l0">Your name</span><input id="name0" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Short name"></label><div class="cols" id="c0" role="group" aria-label="Flower color"></div></div>
+    <div class="who" id="w1"><label>Player 2 name<input id="name1" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Short name"></label><div class="cols" id="c1" role="group" aria-label="Player 2 flower color"></div></div>
+  </div>
+  <div class="col">
+    <fieldset class="seg" id="lv"><legend>Robot plays</legend><div>
+      <label><input type="radio" name="level" id="easy" value="easy">Easy</label>
+      <label><input type="radio" name="level" id="medium" value="medium">Medium</label>
+      <label><input type="radio" name="level" id="hard" value="hard">Hard</label></div></fieldset>
+    <fieldset class="seg"><legend>Garden size</legend><div>
+      <label><input type="radio" name="size" id="z3" value="3">3 × 3</label>
+      <label><input type="radio" name="size" id="z4" value="4">4 × 4</label>
+      <label><input type="radio" name="size" id="z5" value="5">5 × 5</label></div></fieldset>
+  </div>
+  <button id="go">Start game</button>
+  <div class="more"><button id="back">Back to game</button><button id="reset">Clear wins</button></div>
+</section>
+
+<main>
+  <p id="msg" role="status" aria-live="polite">Tap between two posts</p>
+  <div class="fit"><div class="board"><svg id="art" aria-hidden="true"></svg><div id="edges"></div></div></div>
+</main>
+
+<footer>
+  <button id="undo">Undo</button><button id="again">New game</button><button id="players">Players</button>
+</footer>
+
+<script src="../../shared/hub.js" data-game="dots-and-boxes"></script>
+<script src="rules.js"></script>
+<script>
+{
+const R=window.DotsRules,$=i=>document.getElementById(i);
+const MODES=['easy','medium','hard','two'],LEVEL={easy:1,medium:2,hard:3};
+const ROBOT='Robot';
+const COLORS=[['Yellow','#ffc21f','#ffd84d'],['Orange','#f57c1f','#ff9a4a'],['Red','#d42a2a','#ee5350'],['Pink','#e8438c','#f77fb3'],['Purple','#8a4fd0','#aa7be6'],['Blue','#2f7de0','#62a4f2']];
+const tint=c=>`--a:${COLORS[c][1]};--b:${COLORS[c][2]}`;
+const hubName=String((window.HUB&&window.HUB.name)||'').slice(0,10);
+// draft holds the start-screen choices that only take effect on "Start game".
+// undos and startedAt belong to the current game and are only used for the progress report.
+let s={mode:'easy',size:4,first:0,moves:[],wins:{},names:[hubName,''],colors:[0,3],setup:true,draft:{players:1,level:'easy',size:4},undos:0,startedAt:0},L=R.layout(4),timer=0;
+const now=()=>R.replay(L,s.first,s.moves);
+
+$('pet').innerHTML=[...Array(12)].map((_,i)=>`<ellipse cx="50" cy="20" rx="8" ry="16" fill="var(--${i%2?'a':'b'})" transform="rotate(${i*30} 50 50)"/>`).join('');
+$('pet2').innerHTML=[...Array(5)].map((_,i)=>`<circle cx="50" cy="28" r="17" fill="var(--${i%2?'b':'a'})" stroke="rgba(0,0,0,.3)" stroke-width="1.5" transform="rotate(${i*72} 50 50)"/>`).join('');
+
+const ends=e=>{const n=s.size,H=n*(n+1);return e<H?[e%n,e/n|0,e%n+1,e/n|0]:[(e-H)%(n+1),(e-H)/(n+1)|0,(e-H)%(n+1),((e-H)/(n+1)|0)+1]};
+const PAD=26;
+function edges(){                       // tap targets: diamonds that tile the whole board
+  const n=s.size,W=n*100+PAD*2;
+  $('edges').innerHTML=L.touch.map((_,e)=>{
+    const [x,y,x2,y2]=ends(e),h=y===y2,cx=(x+x2)*50+PAD,cy=(y+y2)*50+PAD;
+    return `<button class="${h?'h':'v'}" aria-label="${h?'Horizontal':'Vertical'} fence, row ${y+1}, column ${x+1}" style="left:${(cx-50)/W*100}%;top:${(cy-50)/W*100}%;width:${100/W*100}%;height:${100/W*100}%"></button>`;
+  }).join('');
+  [...$('edges').children].forEach((b,e)=>b.onclick=()=>play(e));
+  $('art').setAttribute('viewBox',`${-PAD} ${-PAD} ${W} ${W}`);
+}
+const names=()=>{const two=s.mode==='two';return [s.names[0].trim()||(two?'Player 1':'You'),two?s.names[1].trim()||'Player 2':ROBOT]};
+function draw(just=-1){
+  const g=now(),n=s.size,two=s.mode==='two',sc=R.count(g.owner),w=s.wins[s.mode]||[0,0],nm=names();
+  let a='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const b=r*n+c,p=g.owner[b],x=c*100,y=r*100;
+    a+=`<rect x="${x}" y="${y}" width="100" height="100" fill="var(${(r+c)%2?'--lawn2':'--lawn'})"/>`;
+    if(p>=0)a+=`<rect x="${x+9}" y="${y+9}" width="82" height="82" rx="12" fill="var(--soil)"/><path d="M${x+18} ${y+28}h64M${x+18} ${y+50}h64M${x+18} ${y+72}h64" stroke="var(--soil2)" stroke-width="5" stroke-linecap="round"/><g transform="translate(${x+12} ${y+12}) scale(.76)"><use href="#f${p}" style="${tint(s.colors[p])}" class="${L.boxes[b].includes(just)?'grow':''}"/></g>`;
+  }
+  const line=(e,d,st)=>{const [x,y,x2,y2]=ends(e);return `<path d="M${x*100+d} ${y*100+d}L${x2*100+d} ${y2*100+d}" ${st}/>`};
+  g.on.forEach((v,e)=>{if(!v)a+=line(e,0,'stroke="var(--shade)" stroke-width="4" stroke-dasharray="1 11" stroke-linecap="round" opacity=".8"')});
+  g.on.forEach((v,e)=>{if(v)a+=`<g class="${e===just?'rise':''}">`+line(e,4,'stroke="var(--shade)" stroke-width="13"')+line(e,0,'stroke="var(--fence2)" stroke-width="13"')+line(e,-1.5,`stroke="${e===s.moves.at(-1)&&!g.over?COLORS[s.colors[g.who.at(-1)]][1]:'var(--fence)'}" stroke-width="9"`)+'</g>'});
+  for(let r=0;r<=n;r++)for(let c=0;c<=n;c++)a+=`<circle cx="${c*100+4}" cy="${r*100+4}" r="13" fill="var(--shade)"/><circle cx="${c*100}" cy="${r*100}" r="13" fill="var(--fence2)"/><circle cx="${c*100-1}" cy="${r*100-1}" r="10" fill="var(--fence)"/>`;
+  $('art').innerHTML=a;
+  const lock=g.over||(!two&&g.turn===1);
+  [...$('edges').children].forEach((b,e)=>b.disabled=lock||g.on[e]);
+  const again=s.moves.length&&g.who.at(-1)===g.turn;
+  $('msg').textContent=g.over?(sc[0]===sc[1]?"It's a tie!":!two&&sc[0]>sc[1]?'You win! 🎉':`${nm[sc[0]>sc[1]?0:1]} wins!`)
+    :!s.moves.length&&!lock?'Tap between two posts':two?`${nm[g.turn]}${again?', go again!':' to play'}`:g.turn?`${ROBOT} is thinking…`:again?'Go again!':'Your turn';
+  [0,1].forEach(p=>{$('s'+p).textContent=sc[p];$('p'+p).firstElementChild.style.cssText=tint(s.colors[p]);$('n'+p).textContent=`${nm[p]}\n${w[p]} ${w[p]===1?'win':'wins'}`;$('p'+p).className=!g.over&&g.turn===p?'on':''});
+  $('undo').disabled=g.over||lock||!g.who.some(p=>two||p===0);
+  $('again').textContent=g.over?'Play again':'New game';
+  setup();
+}
+function setup(){
+  const d=s.draft,one=d.players===1;
+  document.body.classList.toggle('setup',s.setup);
+  $('pl'+d.players).checked=$(d.level).checked=$('z'+d.size).checked=true;
+  $('l0').textContent=one?'Your name':'Player 1 name';$('w1').hidden=one;$('lv').hidden=!one;
+  for(const p of [0,1]){
+    if($('name'+p).value!==s.names[p])$('name'+p).value=s.names[p];
+    [...$('c'+p).children].forEach((b,i)=>b.setAttribute('aria-pressed',s.colors[p]===i));
+  }
+  $('back').hidden=!s.moves.length||now().over;
+  $('reset').hidden=!Object.keys(s.wins).length;
+}
+function save(){if(window.Hub)Hub.save('state',s)}
+// One progress report per finished game. Never includes names.
+function report(g){
+  if(!window.Hub||typeof Hub.track!=='function')return;
+  const c=R.count(g.owner),res=c[0]===c[1]?'draw':c[0]>c[1]?'p1':'p2',ms=s.startedAt?Date.now()-s.startedAt:0,hints=s.undos||0;
+  if(s.mode==='two')Hub.track({skill:'play.two-player',item:'dots-and-boxes:'+s.size,correct:true,firstTry:true,hints,ms,data:{result:res,size:s.size,score:c}});
+  else{const r=res==='p1'?'win':res==='p2'?'loss':'draw';
+    Hub.track({skill:'logic.strategy',level:LEVEL[s.mode],item:`dots-and-boxes:${s.mode}:${s.size}`,correct:r!=='loss',firstTry:r!=='loss'&&!hints,hints,ms,error:r==='loss'?'loss':'',data:{result:r,size:s.size,score:c,first:s.first?'robot':'player'}});}
+}
+function play(e){
+  if(!R.legal(L,s.moves,e))return;
+  s.moves.push(e);const g=now();
+  if(g.over){const c=R.count(g.owner);if(c[0]!==c[1])(s.wins[s.mode]??=[0,0])[c[0]>c[1]?0:1]++;report(g)}
+  save();draw(e);next();
+}
+function next(){
+  clearTimeout(timer);const g=now();
+  if(!s.setup&&s.mode!=='two'&&g.turn===1&&!g.over)timer=setTimeout(()=>play(R.choose(L,now().on,s.mode)),600);
+}
+function fresh(){s.moves=[];s.undos=0;s.startedAt=Date.now();save();draw();next()}
+$('undo').onclick=()=>{
+  const {who}=now();let p;
+  do{p=who.pop();s.moves.pop()}while(s.mode!=='two'&&p!==0&&s.moves.length);
+  s.undos=(s.undos||0)+1;save();draw();next();
+};
+$('again').onclick=()=>{if(now().over)s.first=1-s.first;fresh()};
+$('reset').onclick=()=>{s.wins={};save();draw()};
+for(const p of [0,1]){
+  $('c'+p).innerHTML=COLORS.map((c,i)=>`<button aria-label="${c[0]}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#f${p}" style="${tint(i)}"/></svg></button>`).join('');
+  // Choosing the other player's color swaps the two, so they never match.
+  [...$('c'+p).children].forEach((b,i)=>b.onclick=()=>{if(s.colors[1-p]===i)s.colors[1-p]=s.colors[p];s.colors[p]=i;save();draw()});
+  $('name'+p).oninput=e=>{s.names[p]=e.target.value.slice(0,10);save()};
+  $('name'+p).onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+}
+for(const e of document.querySelectorAll('.seg input'))e.onchange=()=>{s.draft[e.name]=e.name==='level'?e.value:+e.value;save();setup()};
+$('go').onclick=()=>{
+  const d=s.draft;s.mode=d.players===2?'two':d.level;s.size=d.size;s.first=0;s.setup=false;
+  L=R.layout(s.size);edges();scrollTo(0,0);fresh();
+};
+$('players').onclick=()=>{s.setup=true;clearTimeout(timer);save();draw();scrollTo(0,0)};
+$('back').onclick=()=>{s.setup=false;save();draw();next()};
+
+// Resume a saved game. Anything that doesn't look right is ignored.
+const o=window.Hub?Hub.load('state',null):null;
+if(o&&MODES.includes(o.mode)&&[3,4,5].includes(o.size)&&Array.isArray(o.moves)){
+  const okColors=Array.isArray(o.colors)&&o.colors.length===2&&o.colors.every(c=>c>=0&&c<COLORS.length)&&o.colors[0]!==o.colors[1];
+  const okNames=Array.isArray(o.names)&&o.names.length===2&&o.names.every(x=>typeof x==='string');
+  s={mode:o.mode,size:o.size,first:o.first?1:0,moves:o.moves,wins:o.wins||{},names:okNames?o.names.map(x=>x.slice(0,10)):[hubName,''],colors:okColors?o.colors:[0,3],
+    setup:o.setup??true,draft:o.draft||{players:o.mode==='two'?2:1,level:o.mode==='two'?'easy':o.mode,size:o.size},undos:o.undos||0,startedAt:o.startedAt||0};
+  L=R.layout(s.size);
+  if(s.moves.some((e,i)=>!R.legal(L,s.moves.slice(0,i),e)))s.moves=[];
+}
+if(!s.moves.length||now().over)s.setup=true;
+edges();draw();next();
+}
+</script>
+</body>
+</html>
