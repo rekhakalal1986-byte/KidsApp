@@ -174,7 +174,8 @@ const PIECE={
 };
 const SIDE={x:0,o:1};
 const zero=()=>({x:0,o:0,d:0});
-const hubName=String((window.HUB&&window.HUB.name)||'').slice(0,10);
+// the player chosen on the homepage (Hub.player), else the name in games.js
+const hubName=String((window.Hub&&typeof Hub.player==='function'?Hub.player().name:window.HUB&&window.HUB.name)||'').slice(0,10);
 // X is always player 1; the opening move alternates each finished round.
 // draft holds the start-screen choices that only take effect on "Start game".
 let s={mode:'easy',first:'x',moves:[],scores:{},names:[hubName,''],colors:[4,0],setup:true,draft:{players:1,level:'easy'},undos:0,startedAt:0},timer=0;

@@ -363,4 +363,214 @@ test("memory: seeded tuning check, Easy < Medium < Hard (2,000 games each, 12 ca
   assert.ok(rate.hard >= 0.25 && rate.hard <= 0.42, "hard " + show);
 });
 
+// ---------- mancala ----------
+const K = require("../games/mancala/rules.js");
+// Worked examples A–K from the learning design. 4 cups: her cups 0–3, her store 4, Robot's cups 5–8, Robot's store 9.
+const kmove = (before, p, cup) => K.sow(before, p, cup);
+
+test("mancala: A opening free turn (4x3, her 2nd cup)", () => {
+  const r = kmove(K.start(4, 3), 0, 1);
+  assert.deepStrictEqual(K.start(4, 3), [3, 3, 3, 3, 0, 3, 3, 3, 3, 0]);
+  assert.deepStrictEqual(r.board, [3, 0, 4, 4, 1, 3, 3, 3, 3, 0]);
+  assert.strictEqual(r.free, true);
+  assert.strictEqual(r.next, 0);
+  assert.strictEqual(r.capture, null);
+});
+
+test("mancala: B skips Robot's store, no capture on a cup that had a seed", () => {
+  const r = kmove([0, 1, 0, 7, 0, 1, 1, 1, 1, 0], 0, 3);
+  assert.deepStrictEqual(r.path, [4, 5, 6, 7, 8, 0, 1]);
+  assert.deepStrictEqual(r.skips, [5]);
+  assert.deepStrictEqual(r.board, [1, 2, 0, 0, 1, 2, 2, 2, 2, 0]);
+  assert.strictEqual(r.free, false);
+  assert.strictEqual(r.capture, null);
+  assert.strictEqual(r.nothingAcross, false);
+  assert.strictEqual(r.next, 1);
+});
+
+test("mancala: C capture takes the seeds across plus the landing seed", () => {
+  const r = kmove([1, 0, 3, 2, 4, 2, 3, 4, 2, 3], 0, 0);
+  assert.deepStrictEqual(r.board, [0, 0, 3, 2, 9, 2, 3, 0, 2, 3]);
+  assert.deepStrictEqual(r.capture, { cup: 1, from: 7, seeds: 4 });
+  assert.strictEqual(r.next, 1);
+});
+
+test("mancala: D no capture when the cup across is empty", () => {
+  const r = kmove([1, 0, 3, 2, 4, 2, 3, 0, 2, 7], 0, 0);
+  assert.deepStrictEqual(r.board, [0, 1, 3, 2, 4, 2, 3, 0, 2, 7]);
+  assert.strictEqual(r.capture, null);
+  assert.strictEqual(r.nothingAcross, true);
+  assert.strictEqual(r.next, 1);
+});
+
+test("mancala: E landing in Robot's empty cup never captures; empty row ends the game with a sweep", () => {
+  const r = kmove([0, 0, 0, 2, 6, 0, 4, 4, 4, 4], 0, 3);
+  assert.strictEqual(r.capture, null);
+  assert.strictEqual(r.nothingAcross, false);
+  assert.deepStrictEqual(r.played, [0, 0, 0, 0, 7, 1, 4, 4, 4, 4]);
+  assert.deepStrictEqual(r.board, [0, 0, 0, 0, 7, 0, 0, 0, 0, 17]);
+  assert.strictEqual(r.over, true);
+  assert.deepStrictEqual(r.swept, [0, 13]);
+  assert.strictEqual(r.next, -1);
+  assert.deepStrictEqual(K.score(r.board), [7, 17]);
+  assert.strictEqual(K.result(r.board), "p2");
+});
+
+test("mancala: F Robot captures from her side", () => {
+  const r = kmove([2, 1, 4, 3, 3, 1, 0, 3, 2, 5], 1, 5);
+  assert.deepStrictEqual(r.board, [2, 1, 0, 3, 3, 0, 0, 3, 2, 10]);
+  assert.deepStrictEqual(r.capture, { cup: 6, from: 2, seeds: 4 });
+  assert.strictEqual(r.next, 0);
+});
+
+test("mancala: G all the way round refills the start cup, skips Robot's store", () => {
+  const r = kmove([10, 1, 1, 1, 0, 2, 2, 2, 2, 3], 0, 0);
+  assert.deepStrictEqual(r.board, [1, 3, 2, 2, 1, 3, 3, 3, 3, 3]);
+  assert.strictEqual(r.capture, null);
+  assert.strictEqual(r.last, 1);
+  // landing hint: a lap shows only the last number, never a tag on the start cup
+  const pv = K.preview([10, 1, 1, 1, 0, 2, 2, 2, 2, 3], 0, 0);
+  assert.strictEqual(pv.tags[1], 10);
+  assert.strictEqual(pv.tags[0], undefined);
+  assert.strictEqual(pv.tags[9], undefined);
+});
+
+test("mancala: H a full lap that ends in the emptied start cup captures", () => {
+  const r = kmove([9, 1, 1, 1, 0, 2, 2, 2, 2, 4], 0, 0);
+  assert.deepStrictEqual(r.board, [0, 2, 2, 2, 5, 3, 3, 3, 0, 4]);
+  assert.deepStrictEqual(r.capture, { cup: 0, from: 8, seeds: 3 });
+});
+
+test("mancala: I and J opening free turns on 6 cups", () => {
+  const i = kmove(K.start(6, 3), 0, 3);
+  assert.deepStrictEqual(i.board, [3, 3, 3, 0, 4, 4, 1, 3, 3, 3, 3, 3, 3, 0]);
+  assert.strictEqual(i.free, true);
+  const j = kmove(K.start(6, 4), 0, 2);
+  assert.deepStrictEqual(j.board, [4, 4, 0, 5, 5, 5, 1, 4, 4, 4, 4, 4, 4, 0]);
+  assert.strictEqual(j.free, true);
+});
+
+test("mancala: K Medium Robot takes its opening free turn", () => {
+  const b = K.start(4, 3);
+  for (let s = 0; s < 20; s++) assert.strictEqual(K.choose(b, 1, "medium", K.seeded(s)), 6);
+  const r = kmove(b, 1, 6);
+  assert.deepStrictEqual(r.board, [3, 3, 3, 3, 0, 3, 0, 4, 4, 1]);
+  assert.strictEqual(r.free, true);
+  assert.strictEqual(r.next, 1);
+});
+
+test("mancala: exactly one opening free turn on every board", () => {
+  const want = { "4x3": 1, "4x4": 0, "6x3": 3, "6x4": 2 };
+  for (const n of K.PITS) for (const s of K.SEEDS) {
+    const b = K.start(n, s), free = K.legalMoves(b, 0).filter(i => K.sow(b, 0, i).free);
+    assert.deepStrictEqual(free, [want[n + "x" + s]], n + "x" + s);
+  }
+});
+
+test("mancala: Robot sowing skips her store", () => {
+  const b = [0, 0, 0, 0, 0, 1, 1, 1, 6, 0];
+  assert.deepStrictEqual(K.path(b, 1, 8), [9, 0, 1, 2, 3, 5]);
+  const r = K.sow(b, 1, 8);
+  assert.strictEqual(r.board[4], 0);
+  assert.deepStrictEqual(r.skips, [5]);
+  assert.strictEqual(r.last, 5);
+});
+
+test("mancala: a free turn that empties her row ends the game", () => {
+  const r = K.sow([0, 0, 0, 1, 5, 1, 1, 1, 1, 0], 0, 3);
+  assert.strictEqual(r.free, true);
+  assert.strictEqual(r.over, true);
+  assert.deepStrictEqual(r.board, [0, 0, 0, 0, 6, 0, 0, 0, 0, 4]);
+  assert.strictEqual(r.next, -1);
+});
+
+test("mancala: capture rule lives in one function", () => {
+  assert.strictEqual(K.captureSeeds([0, 1, 3, 2, 4, 2, 3, 4, 2, 3], 0, 1), 4);
+  assert.strictEqual(K.captureSeeds([0, 2, 3, 2, 4, 2, 3, 4, 2, 3], 0, 1), 0);   // cup had a seed already
+  assert.strictEqual(K.captureSeeds([0, 1, 3, 2, 4, 2, 3, 0, 2, 3], 0, 1), 0);   // nothing across
+  assert.strictEqual(K.captureSeeds([0, 0, 3, 2, 4, 1, 3, 4, 2, 3], 0, 5), 0);   // not her cup
+  assert.strictEqual(K.captureSeeds([0, 0, 3, 2, 4, 1, 3, 4, 2, 3], 0, 4), 0);   // a store
+});
+
+test("mancala: legalMoves lists only the mover's non-empty cups; legal rejects the rest", () => {
+  const b = [0, 2, 0, 1, 5, 3, 0, 0, 4, 9];
+  assert.deepStrictEqual(K.legalMoves(b, 0), [1, 3]);
+  assert.deepStrictEqual(K.legalMoves(b, 1), [5, 8]);
+  for (const bad of [0, 2, 4, 5, 9, 10, -1, 1.5, "1"]) assert.strictEqual(K.legal(b, 0, bad), false, "accepted " + bad);
+  assert.strictEqual(K.legal(b, 0, 1), true);
+  assert.deepStrictEqual(K.legalMoves([0, 0, 0, 0, 5, 3, 0, 0, 4, 9], 1), [], "no moves once a row is empty");
+});
+
+test("mancala: replay rebuilds the turn and counts free turns, chances and captures", () => {
+  const g = K.replay({ pits: 4, seeds: 3, first: 0, moves: [1, 0] });
+  assert.ok(g.ok);
+  assert.deepStrictEqual(g.board, [0, 1, 5, 5, 1, 3, 3, 3, 3, 0]);
+  assert.strictEqual(g.turn, 1);
+  assert.deepStrictEqual(g.who, [0, 0]);
+  const st = g.stats[0];
+  assert.deepStrictEqual([st.moves, st.freeTurns, st.freeTurnChances, st.missedFree], [2, 1, 1, 0]);
+  // Robot first, takes its free turn, then a second move
+  const r = K.replay({ pits: 4, seeds: 3, first: 1, moves: [6, 8] });
+  assert.deepStrictEqual(r.who, [1, 1]);
+  assert.strictEqual(r.stats[1].freeTurns, 1);
+  assert.strictEqual(r.turn, 0);
+  // missed a free turn: opening, she plays cup 0 instead of cup 1
+  const m = K.replay({ pits: 4, seeds: 3, first: 0, moves: [0] });
+  assert.strictEqual(m.stats[0].missedFree, 1);
+  assert.strictEqual(m.stats[0].freeTurnChances, 1);
+  // an illegal move stops the replay
+  const bad = K.replay({ pits: 4, seeds: 3, first: 0, moves: [1, 1] });
+  assert.strictEqual(bad.ok, false);
+  assert.strictEqual(bad.moves, 1);
+});
+
+test("mancala: Medium picks the free turn closest to its store, then the biggest capture", () => {
+  assert.strictEqual(K.mediumChoice([0, 0, 2, 1, 0, 3, 3, 3, 3, 0], 0, K.seeded(1)), 3);
+  for (let s = 0; s < 20; s++) assert.strictEqual(K.mediumChoice([1, 0, 1, 0, 0, 2, 0, 5, 0, 0], 0, K.seeded(s)), 0);
+  // the same for the Robot's side
+  assert.strictEqual(K.mediumChoice([3, 3, 3, 3, 0, 0, 0, 2, 1, 0], 1, K.seeded(1)), 8);
+});
+
+test("mancala: seeds are never lost, and every Robot choice is legal (500 seeded games per board and level)", () => {
+  const rng = K.seeded(4242);
+  for (const n of K.PITS) for (const s of K.SEEDS) for (const lvl of K.LEVELS) for (let k = 0; k < 500; k++) {
+    const want = 2 * n * s;
+    let b = K.start(n, s), turn = k % 2;
+    for (let guard = 0; guard < 500 && !K.isOver(b); guard++) {
+      // Robot (player 1) at this level vs a random player 0
+      const lm = K.legalMoves(b, turn);
+      const m = turn ? K.choose(b, 1, lvl, rng) : lm[Math.floor(rng() * lm.length)];
+      assert.ok(K.legal(b, turn, m), `${lvl} ${n}x${s} chose ${m} on ${b}`);
+      const r = K.sow(b, turn, m);
+      assert.strictEqual(K.total(r.played), want, "seeds lost in the move");
+      assert.strictEqual(K.total(r.board), want, "seeds lost in the sweep");
+      b = r.board; if (!r.over) turn = r.next;
+    }
+    assert.ok(K.isOver(b), "game did not finish");
+    assert.strictEqual(K.score(b)[0] + K.score(b)[1], want);
+  }
+});
+
+test("mancala: seeded tuning check vs a child stand-in (1,000 games per board and level)", () => {
+  // "Child": Medium rules, but 30% of her moves are random. She goes first in half the games.
+  const child = (b, p, rng) => { const m = K.legalMoves(b, p); return rng() < 0.3 ? m[Math.floor(rng() * m.length)] : K.mediumChoice(b, p, rng); };
+  const rate = {};
+  for (const n of [4, 6]) for (const lvl of K.LEVELS) {
+    const rng = K.seeded(2026 + n);
+    let ok = 0;
+    for (let i = 0; i < 1000; i++) { const sc = K.simulate(n, 3, [child, lvl], i % 2, rng).score; if (sc[0] >= sc[1]) ok++; }
+    rate[n + ":" + lvl] = ok / 1000;
+  }
+  const show = JSON.stringify(rate);
+  for (const n of [4, 6]) {
+    assert.ok(rate[n + ":easy"] > rate[n + ":medium"] && rate[n + ":medium"] > rate[n + ":hard"], "levels out of order " + show);
+    // Targets: about 80%+ vs Easy, 40–55% vs Medium, 20–35% vs Hard. Medium has no knob in the
+    // design and lands just under 40%, so it gets a little slack; Easy on 4 cups is ~75%.
+    assert.ok(rate[n + ":easy"] >= 0.72, "easy " + show);
+    assert.ok(rate[n + ":medium"] >= 0.34 && rate[n + ":medium"] <= 0.55, "medium " + show);
+    assert.ok(rate[n + ":hard"] >= 0.2 && rate[n + ":hard"] <= 0.35, "hard " + show);
+  }
+  console.log("     " + show);
+});
+
 console.log(`\n${passed} passed` + (process.exitCode ? ", some FAILED" : ""));

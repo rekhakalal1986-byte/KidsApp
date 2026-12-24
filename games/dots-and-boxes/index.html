@@ -163,7 +163,8 @@ const MODES=['easy','medium','hard','two'],LEVEL={easy:1,medium:2,hard:3};
 const ROBOT='Robot';
 const COLORS=[['Yellow','#ffc21f','#ffd84d'],['Orange','#f57c1f','#ff9a4a'],['Red','#d42a2a','#ee5350'],['Pink','#e8438c','#f77fb3'],['Purple','#8a4fd0','#aa7be6'],['Blue','#2f7de0','#62a4f2']];
 const tint=c=>`--a:${COLORS[c][1]};--b:${COLORS[c][2]}`;
-const hubName=String((window.HUB&&window.HUB.name)||'').slice(0,10);
+// the player chosen on the homepage (Hub.player), else the name in games.js
+const hubName=String((window.Hub&&typeof Hub.player==='function'?Hub.player().name:window.HUB&&window.HUB.name)||'').slice(0,10);
 // draft holds the start-screen choices that only take effect on "Start game".
 // undos and startedAt belong to the current game and are only used for the progress report.
 let s={mode:'easy',size:4,first:0,moves:[],wins:{},names:[hubName,''],colors:[0,3],setup:true,draft:{players:1,level:'easy',size:4},undos:0,startedAt:0},L=R.layout(4),timer=0;

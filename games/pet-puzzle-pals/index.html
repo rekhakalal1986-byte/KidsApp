@@ -440,7 +440,7 @@ const S = {
 };
 const PACE_MS = () => (S.pace() === "slow" ? 1600 : 1100);
 const PACE_MULT = () => (S.pace() === "slow" ? 1600 / 1100 : 1);
-const kidName = () => String((window.HUB && window.HUB.name) || "").trim();
+const kidName = () => String((window.Hub && typeof Hub.player === "function" ? Hub.player().name : window.HUB && window.HUB.name) || "").trim(); // player chosen on the homepage
 
 /* ---------------- tiny helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);

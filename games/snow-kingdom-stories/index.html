@@ -245,7 +245,8 @@ const timers = new Set();
 const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; };
 
 /* ---------------- storage ---------------- */
-const KEY = 'snow-kingdom-stories-v1';
+// each player on this device gets their own saved progress (Hub.storageKey adds the player)
+const KEY = (window.Hub && typeof Hub.storageKey === 'function') ? Hub.storageKey('snow-kingdom-stories-v1') : 'snow-kingdom-stories-v1';
 const fresh = () => ({
   v: 1, kidName: 'Anvesha', placementDone: false, placement: null, unlocked: 1, snowflakes: 0, levels: {},
   mistakes: { addedAll: 0, totalSpot: 0, moreAdd: 0, label: 0, sort: 0, draw: 0 },

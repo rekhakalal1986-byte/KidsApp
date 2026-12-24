@@ -118,6 +118,51 @@
     background: var(--sun); color: var(--night); box-shadow: 0 3px 0 #B59A00;
   }
 
+  /* who's playing */
+  .who { margin: -0.6rem 0 1.8rem; }
+  .who-btn {
+    display: inline-flex; align-items: center; gap: .6rem;
+    min-height: 60px; padding: .4rem 1.3rem .4rem .5rem; border-radius: 999px;
+    font: 500 1.05rem var(--body); color: var(--snow); cursor: pointer;
+    border: 2px solid rgba(224, 242, 254, .35); background: rgba(224, 242, 254, .08);
+  }
+  .who-btn .av { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 1.6rem; background: rgba(224, 242, 254, .15); }
+  .who-btn b { font-family: var(--display); font-weight: 800; font-size: 1.25rem; }
+  .who-btn small { color: var(--aurora); font-size: .95rem; }
+  .picker {
+    margin-top: .9rem; max-width: 640px; padding: 1.1rem 1.2rem 1.2rem; border-radius: 26px;
+    background: rgba(224, 242, 254, .07); border: 2px solid rgba(224, 242, 254, .2);
+  }
+  .picker[hidden] { display: none; }
+  .picker h2 { font-family: var(--display); font-weight: 800; font-size: 1.5rem; margin: 0 0 .8rem; }
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .7rem; list-style: none; margin: 0 0 1rem; padding: 0; }
+  .people li { position: relative; }
+  .person {
+    width: 100%; min-height: 72px; display: flex; align-items: center; gap: .6rem; padding: .5rem .8rem;
+    border-radius: 20px; border: 3px solid transparent; background: var(--ice); color: var(--night);
+    font: 800 1.2rem var(--display); cursor: pointer; text-align: left;
+  }
+  .person .av { font-size: 1.8rem; line-height: 1; }
+  .person span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .person[aria-pressed="true"] { border-color: var(--sun); box-shadow: 0 0 0 3px var(--sun); }
+  .remove {
+    position: absolute; top: -10px; right: -10px; width: 36px; height: 36px; border-radius: 50%;
+    border: 2px solid var(--night); background: var(--snow); color: var(--night); font-size: 1rem; cursor: pointer;
+  }
+  .remove::before { content: ""; position: absolute; inset: -12px; } /* bigger touch area */
+  .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 0 1rem; padding: .8rem 1rem; border-radius: 18px; background: rgba(253, 164, 175, .15); }
+  .confirm[hidden] { display: none; }
+  .add { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .add input {
+    flex: 1 1 200px; min-height: 60px; padding: 0 1rem; border-radius: 18px; font: 500 1.15rem var(--body);
+    border: 2px solid rgba(224, 242, 254, .35); background: rgba(0, 0, 0, .25); color: var(--snow);
+  }
+  .add input::placeholder { color: var(--ice); opacity: .6; }
+  .pill { min-height: 60px; padding: .5rem 1.4rem; border-radius: 999px; border: 0; font: 800 1.1rem var(--display); cursor: pointer; background: var(--aurora); color: var(--night); }
+  .pill.quiet { background: transparent; color: var(--ice); border: 2px solid rgba(224, 242, 254, .35); }
+  .pill:disabled { opacity: .45; cursor: default; }
+  .picker .note { margin: .9rem 0 0; font-size: .92rem; color: var(--ice); opacity: .75; }
+
   .foot { margin-top: 3rem; text-align: center; }
   .foot a { display: inline-block; padding: .9rem 1.2rem; color: var(--ice); opacity: .6; font-size: .95rem; }
 
@@ -140,6 +185,26 @@
   <section class="hello">
     <h1 id="greeting"></h1>
     <p>What do you want to play today?</p>
+  </section>
+
+  <section class="who" id="who" hidden>
+    <button type="button" class="who-btn" id="whoBtn" aria-expanded="false" aria-controls="picker">
+      <span class="av" id="whoAv" aria-hidden="true"></span><span><b id="whoName"></b> <small>· Change player</small></span>
+    </button>
+    <div class="picker" id="picker" hidden>
+      <h2>Who's playing?</h2>
+      <ul class="people" id="people"></ul>
+      <div class="confirm" id="confirm" role="alert" hidden>
+        <span id="confirmText"></span>
+        <button type="button" class="pill" id="confirmYes">Yes, remove</button>
+        <button type="button" class="pill quiet" id="confirmNo">Keep</button>
+      </div>
+      <form class="add" id="addForm">
+        <input id="addName" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="New player's name" aria-label="New player's name">
+        <button type="submit" class="pill" id="addBtn">+ Add player</button>
+      </form>
+      <p class="note" id="whoNote"></p>
+    </div>
   </section>
 
   <div id="resume"></div>
@@ -183,11 +248,68 @@
   document.getElementById("siteTitle").textContent = HUB.title || "Learning World";
   var hr = new Date().getHours();
   var part = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
-  document.getElementById("greeting").textContent = HUB.name ? part + ", " + HUB.name + "!" : part + "!";
+  var hasPlayers = !!(window.Hub && typeof Hub.player === "function");
+  function me() { return hasPlayers ? Hub.player() : { id: "main", name: HUB.name || "", emoji: "⭐", main: true }; }
+  function greet() {
+    var n = me().name;
+    document.getElementById("greeting").textContent = n ? part + ", " + n + "!" : part + "!";
+  }
+  greet();
 
-  // keep playing (set by shared/hub.js inside each game)
+  // who's playing (players live on this device; see shared/hub.js). HUB.playerPicker: false hides it.
+  if (hasPlayers && HUB.playerPicker !== false) {
+    var $ = function (id) { return document.getElementById(id); };
+    var removing = null;
+    $("who").hidden = false;
+    var renderWho = function () {
+      var cur = me(), list = Hub.players();
+      $("whoAv").textContent = cur.emoji; $("whoName").textContent = cur.name || "Player";
+      $("people").innerHTML = "";
+      list.forEach(function (pl) {
+        var li = document.createElement("li"), b = document.createElement("button");
+        b.type = "button"; b.className = "person"; b.setAttribute("aria-pressed", pl.id === cur.id ? "true" : "false");
+        var av = document.createElement("span"); av.className = "av"; av.setAttribute("aria-hidden", "true"); av.textContent = pl.emoji;
+        var nm = document.createElement("span"); nm.textContent = pl.name || "Player";
+        b.appendChild(av); b.appendChild(nm);
+        b.onclick = function () { Hub.setPlayer(pl.id); $("picker").hidden = true; $("whoBtn").setAttribute("aria-expanded", "false"); hideConfirm(); refresh(); };
+        li.appendChild(b);
+        if (!pl.main) {
+          var x = document.createElement("button");
+          x.type = "button"; x.className = "remove"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove " + pl.name);
+          x.onclick = function () { removing = pl; $("confirmText").textContent = "Remove " + pl.name + "? Their saved games on this device go too."; $("confirm").hidden = false; };
+          li.appendChild(x);
+        }
+        $("people").appendChild(li);
+      });
+      var full = list.length > 8;
+      $("addName").disabled = $("addBtn").disabled = full;
+      $("addName").placeholder = full ? "That's the most players" : "New player's name";
+      var mainName = list[0].name || "the main player";
+      $("whoNote").textContent = "Each player has their own saved games on this device. Only " + mainName + "'s progress is sent to the grown-ups' server.";
+    };
+    var hideConfirm = function () { removing = null; $("confirm").hidden = true; };
+    var refresh = function () { greet(); renderWho(); renderResume(); };
+    $("whoBtn").onclick = function () {
+      var open = $("picker").hidden;
+      $("picker").hidden = !open; $("whoBtn").setAttribute("aria-expanded", open ? "true" : "false");
+      if (!open) hideConfirm();
+    };
+    $("confirmYes").onclick = function () { if (removing) Hub.removePlayer(removing.id); hideConfirm(); refresh(); };
+    $("confirmNo").onclick = hideConfirm;
+    $("addForm").onsubmit = function (e) {
+      e.preventDefault();
+      var pl = Hub.addPlayer($("addName").value);
+      if (!pl) { $("addName").focus(); return; }
+      $("addName").value = ""; $("picker").hidden = true; $("whoBtn").setAttribute("aria-expanded", "false"); refresh();
+    };
+    renderWho();
+  }
+
+  // keep playing (set by shared/hub.js inside each game), for the player who's playing now
+  function renderResume() {
+  document.getElementById("resume").innerHTML = "";
   try {
-    var last = JSON.parse(localStorage.getItem("hub:lastPlayed") || "null");
+    var last = JSON.parse(localStorage.getItem(hasPlayers ? Hub.storageKey("hub:lastPlayed") : "hub:lastPlayed") || "null");
     var lg = last && ALL.filter(function (g) { return g.id === last.id && ready(g); })[0];
     if (lg) {
       document.getElementById("resume").innerHTML =
@@ -197,6 +319,8 @@
         '<span class="play" aria-hidden="true">▶</span></a>';
     }
   } catch (e) {}
+  }
+  renderResume();
 
   // filters
   var cats = [];

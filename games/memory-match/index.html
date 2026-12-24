@@ -322,7 +322,8 @@ function readCfg(pairs){
 const PACE={normal:{hold:1500,think:700,ring2:550,gap:900,again:1000},slow:{hold:2500,think:1100,ring2:850,gap:1400,again:1500}};
 const FLIP=280;
 
-const hubName=String((window.HUB&&window.HUB.name)||'').slice(0,10);
+// the player chosen on the homepage (Hub.player), else the name in games.js
+const hubName=String((window.Hub&&typeof Hub.player==='function'?Hub.player().name:window.HUB&&window.HUB.name)||'').slice(0,10);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const plural=n=>n===1?'1 time':n+' times';

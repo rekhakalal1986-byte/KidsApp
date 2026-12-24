@@ -10,6 +10,10 @@
      • Hub.save(key, value) / Hub.load(key, fallback) / Hub.clear()
        — progress saved per game, so games never overwrite each other
      • Hub.setting(key, fallback) — settings from games.js (see SETTINGS there)
+     • Hub.player() / Hub.players() / Hub.setPlayer(id) / Hub.addPlayer(name) /
+       Hub.removePlayer(id) — who is playing on this device (see "players" below)
+     • Hub.storageKey(name) — for a game that keeps its own localStorage key:
+       gives each player their own copy
      • Hub.track({ skill, level, item, correct, firstTry, hints, ms, error, data })
        — records one answer. Queued on this device and sent to the server
          (HUB.backend in games.js) in the background once a grown-up has
@@ -23,7 +27,34 @@
   var root = new URL("../", script.src).href; // hub.js lives in /shared/, so ../ is the homepage
   var m = location.pathname.match(/\/games\/([^\/]+)\//);
   var gameId = script.getAttribute("data-game") || (m && decodeURIComponent(m[1])) || null;
-  var prefix = "game:" + gameId + ":";
+
+  // ---- players ------------------------------------------------------------
+  // A device can have several players. "main" is the child named in games.js
+  // (HUB.name): she is the only one whose answers go to the server. Other players
+  // live on this device only (their names never leave it). Every player has their
+  // own saved games: main keeps "game:<id>:<key>", others "game:<id>:@<player>:<key>".
+  var PLAYERS = "hub:players", MAX_PLAYERS = 8;
+  var AVATARS = ["🦊", "🐼", "🐸", "🐯", "🐨", "🐵", "🦁", "🐰", "🐧", "🐙"];
+  function readPlayers() {
+    var p = null;
+    try { p = JSON.parse(localStorage.getItem(PLAYERS) || "null"); } catch (e) {}
+    if (!p || !Array.isArray(p.list)) p = { list: [], current: "main" };
+    p.list = p.list.filter(function (x) { return x && typeof x.id === "string" && /^[a-z0-9]{4,24}$/.test(x.id) && typeof x.name === "string" && x.name.trim(); });
+    if (p.current !== "main" && !p.list.some(function (x) { return x.id === p.current; })) p.current = "main";
+    return p;
+  }
+  function writePlayers(p) { try { localStorage.setItem(PLAYERS, JSON.stringify(p)); return true; } catch (e) { return false; } }
+  function mainPlayer() { return { id: "main", name: String((window.HUB && window.HUB.name) || "").trim(), emoji: "⭐", main: true }; }
+  function allPlayers() {
+    return [mainPlayer()].concat(readPlayers().list.map(function (x) {
+      return { id: x.id, name: x.name.slice(0, 10), emoji: x.emoji || "🙂", main: false };
+    }));
+  }
+  function currentPlayer() {
+    var id = readPlayers().current;
+    return allPlayers().filter(function (x) { return x.id === id; })[0] || mainPlayer();
+  }
+  function prefixFor(pid) { return "game:" + gameId + ":" + (pid && pid !== "main" ? "@" + pid + ":" : ""); }
 
   // Games need the settings in games.js. Load it right after this script
   // (before the game's own script runs) unless the page already has it.
@@ -53,19 +84,56 @@
     homeUrl: root,
     settingFor: settingFor,
     setting: function (key, fallback) { return settingFor(gameId, key, fallback); },
+    // saves belong to the player who is playing now
     save: function (key, value) {
-      try { localStorage.setItem(prefix + key, JSON.stringify(value)); return true; } catch (e) { return false; }
+      try { localStorage.setItem(prefixFor(currentPlayer().id) + key, JSON.stringify(value)); return true; } catch (e) { return false; }
     },
     load: function (key, fallback) {
       try {
-        var v = localStorage.getItem(prefix + key);
+        var v = localStorage.getItem(prefixFor(currentPlayer().id) + key);
         return v === null ? fallback : JSON.parse(v);
       } catch (e) { return fallback; }
     },
     clear: function () {
+      var me = currentPlayer().id, prefix = prefixFor(me);
       try {
-        Object.keys(localStorage).forEach(function (k) { if (k.indexOf(prefix) === 0) localStorage.removeItem(k); });
+        Object.keys(localStorage).forEach(function (k) {
+          // the main player's prefix also starts every other player's keys: leave those alone
+          if (k.indexOf(prefix) === 0 && !(me === "main" && k.charAt(prefix.length) === "@")) localStorage.removeItem(k);
+        });
       } catch (e) {}
+    },
+    storageKey: function (name) { var id = currentPlayer().id; return id === "main" ? name : name + "@" + id; },
+    player: currentPlayer,
+    players: allPlayers,
+    setPlayer: function (id) {
+      var p = readPlayers();
+      if (id !== "main" && !p.list.some(function (x) { return x.id === id; })) return false;
+      p.current = id; return writePlayers(p);
+    },
+    // Adds a player (name up to 10 letters) and makes them the one playing. Returns the player, or null.
+    addPlayer: function (name) {
+      name = String(name || "").replace(/\s+/g, " ").trim().slice(0, 10);
+      var p = readPlayers();
+      if (!name || p.list.length >= MAX_PLAYERS) return null;
+      var used = p.list.map(function (x) { return x.emoji; });
+      var free = AVATARS.filter(function (a) { return used.indexOf(a) < 0; });
+      var pl = { id: uid(), name: name, emoji: (free.length ? free : AVATARS)[p.list.length % (free.length || AVATARS.length)] };
+      p.list.push(pl); p.current = pl.id;
+      return writePlayers(p) ? currentPlayer() : null;
+    },
+    // Removes a player and everything they saved on this device. The main player can't be removed.
+    removePlayer: function (id) {
+      if (!id || id === "main") return false;
+      var p = readPlayers();
+      p.list = p.list.filter(function (x) { return x.id !== id; });
+      if (p.current === id) p.current = "main";
+      try {
+        Object.keys(localStorage).forEach(function (k) {
+          if (k.indexOf(":@" + id + ":") > 0 || k.slice(-(id.length + 1)) === "@" + id) localStorage.removeItem(k);
+        });
+      } catch (e) {}
+      return writePlayers(p);
     },
     goHome: function () { location.href = root; },
   };
@@ -154,6 +222,7 @@
 
   Hub.track = function (e) {
     if (!e || !e.skill) return false;
+    if (!currentPlayer().main) return false; // other players' answers stay off the server (and out of her progress)
     var q = getJSON(QUEUE, []);
     q.push({
       qid: uid(), game: e.game || gameId || "hub", skill: String(e.skill),
@@ -189,7 +258,7 @@
 
   if (!gameId) return; // homepage and grown-ups page: no 🏠 button or "Keep playing"
 
-  try { localStorage.setItem("hub:lastPlayed", JSON.stringify({ id: gameId, at: Date.now() })); } catch (e) {}
+  try { localStorage.setItem(Hub.storageKey("hub:lastPlayed"), JSON.stringify({ id: gameId, at: Date.now() })); } catch (e) {}
 
   if (script.getAttribute("data-home-button") === "off") return;
 

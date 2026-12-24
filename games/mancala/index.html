@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Keep these meta tags: they make the game fit the iPad screen and stay full-screen from the Home Screen -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mancala">
+<meta name="theme-color" content="#F6A04D">
+<title>Mancala</title>
+<link rel="icon" href="../../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  --sky:#F6A04D;--sky2:#FFD99A;--hill:#C9A46A;--tree:#6B4A2B;--ground:#F2DFB6;--ground2:#E8CF9C;--field:#FFFAF0;
+  --wood:#D9A066;--wood2:#A86F3A;--well:#6E4220;--well2:#4F2E15;--track:#7D4A22;--chip:#FFF6E4;
+  --seed:#F7DC8C;--seed2:#E8B765;--seed3:#FFF0C9;--seed-edge:#8A5A1C;--ink:#3A2210;--muted:#6B4A2E;
+  --go:#1F6F5C;--go2:#124437;--gold:#F5B301;--gold-edge:#8A5A00;--tip:#FFF1B8}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --sky:#3B2440;--sky2:#6A3A3A;--hill:#2C1F1A;--tree:#1A120D;--ground:#231A14;--ground2:#3A2B20;--field:#2E221A;
+  --wood:#6B4428;--wood2:#4A2E1A;--well:#26160B;--well2:#160C05;--track:#C99C6A;--chip:#3A2A1E;
+  --seed:#E9CF86;--seed2:#D3A65A;--seed3:#F3E2B8;--seed-edge:#6E4612;--ink:#F8EAD2;--muted:#D4C0A0;
+  --go:#1F6F5C;--go2:#0D3A2E;--gold:#F5C12E;--gold-edge:#F5C12E;--tip:#4A3D12}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{position:relative;margin:0;background:var(--ground);color:var(--ink);font:600 18px/1.35 "Grandstander",ui-rounded,"SF Pro Rounded","Comic Sans MS",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(200px,1fr) auto;overflow-x:hidden;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,label{touch-action:manipulation;cursor:pointer}
+button{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--go);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header: sunset sky with a baobab on the horizon. The first row sits beside the 🏠 button, so it keeps 64px clear on both sides */
+header{position:relative;text-align:center;background:linear-gradient(var(--sky),var(--sky2));padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+h1{margin:0 0 6px;min-height:60px;display:grid;place-items:center;padding:0 64px;font-size:24px;line-height:1.1;font-weight:800}
+#help{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);width:60px;height:60px;padding:0;border-radius:50%;background:var(--field);border:3px solid var(--ink);font-size:30px;font-weight:800;line-height:1}
+#help:active{transform:translateY(2px)}
+.horizon{position:absolute;left:0;bottom:-1px;width:100%;height:28px;display:block;pointer-events:none}
+.baobab{position:absolute;right:16%;bottom:8px;width:44px;height:34px;pointer-events:none}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px;margin:auto}
+.score>div{display:grid;grid-template-columns:52px auto;justify-content:center;align-items:center;column-gap:8px;text-align:left;padding:4px 6px;border-radius:16px;border:3px solid transparent}
+.score .on{border-color:var(--ink)}
+.score .tok{grid-row:1/3;width:52px;height:52px;display:block}
+.score .tok svg{display:block;width:100%;height:100%}
+.score b{font-size:36px;line-height:1;font-weight:800;white-space:nowrap}
+.score b.bump{animation:bump .25s ease-out}
+@keyframes bump{from{transform:scale(1.25)}}
+.score span{white-space:pre;overflow:hidden;text-overflow:ellipsis;font-size:18px;line-height:1.2}
+body.setup .score{display:none}body.setup h1{font-size:clamp(26px,7vw,36px);margin:0 0 10px}
+body.vboard:not(.setup) .score{display:none}
+
+/* start screen */
+body.setup{height:auto;min-height:100%;grid-template:auto 1fr/minmax(0,1fr)}
+body.setup main,body.setup footer,body:not(.setup) #setup{display:none}
+#setup{display:grid;gap:18px;align-content:start;width:100%;max-width:540px;margin:auto;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));grid-row:2;align-self:start}
+.col{display:grid;gap:18px;align-content:start}
+.seg{border:0;margin:0;padding:0}
+.seg legend{padding:0 0 4px;font-size:18px}
+.seg>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;border-radius:18px;background:var(--ground2)}
+.seg label{position:relative;display:grid;place-content:center;justify-items:center;min-height:60px;border-radius:14px;font-size:18px;line-height:1.1;text-align:center;padding:2px 4px}
+.seg input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg label.on{background:var(--go);color:#fff}
+.seg label:has(:focus-visible){outline:3px solid var(--ink)}
+.seg label.locked{opacity:.55}
+.seg .lk{display:none}.seg label.locked .lk{display:inline}
+.seg .dp{display:flex;justify-content:center;height:10px;margin-bottom:4px}
+.seg .dp i{width:8px;height:8px;border-radius:50%;background:currentColor;margin:1px 2px}
+.who{display:grid;gap:8px}
+.who[hidden],.seg[hidden],.note[hidden]{display:none}
+.who label{font-size:18px}
+.who input{display:block;width:100%;height:60px;margin-top:4px;padding:0 16px;border:0;border-radius:16px;font:inherit;font-size:20px;color:inherit;background:var(--field);-webkit-user-select:text;user-select:text}
+.who input::placeholder{color:inherit;opacity:.6}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.cols button{height:60px;padding:5px;border:3px solid transparent;border-radius:16px;background:var(--ground2)}
+.cols button[aria-pressed=true]{border-color:var(--ink);background:var(--field)}
+.cols svg{display:block;width:100%;height:100%}
+.note{margin:-8px 0 0;font-size:18px;color:var(--muted);text-align:center}
+#go{height:64px;border:0;border-radius:20px;background:var(--go);color:#fff;font-size:22px;font-weight:800;box-shadow:0 5px 0 var(--go2)}
+#go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--go2)}
+.more{display:flex;justify-content:center;margin-top:-8px}
+.more button{min-height:60px;padding:0 12px;margin:0 10px;border:0;background:none;text-decoration:underline;text-underline-offset:3px}
+.more button[hidden]{display:none}
+@media (min-width:900px){
+  #setup{max-width:900px;grid-template-columns:1fr 1fr;column-gap:36px;align-self:center}
+  #go,.more{grid-column:1/3}
+  #go{width:min(100%,420px);justify-self:center}
+}
+
+/* play screen */
+main{overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;padding:6px max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px))}
+#msg{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:800;line-height:1.2;height:2.5em;overflow:hidden;padding:0 8px;text-wrap:balance}
+#msg .m{display:block}
+#msg .long{font-size:.86em}
+@media (min-width:600px){#msg{font-size:26px}}
+.dots{display:inline-block;margin-left:4px;vertical-align:middle;white-space:nowrap}
+.dots i{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:currentColor;animation:bob .9s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,60%,100%{transform:none}30%{transform:translateY(-5px)}}
+.fit{position:relative;display:grid;place-items:center;min-height:0}
+
+/* the board: every part is placed by JS (layout), so both orientations share one set of styles */
+.board{position:relative;flex:none;background:var(--wood);border-radius:32px;box-shadow:0 8px 0 var(--wood2),inset 0 2px 0 rgba(255,255,255,.25)}
+.chev{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.chev path{fill:none;stroke:var(--track);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.cup{position:absolute;z-index:1;padding:0;margin:0;border:0;background:none;border-radius:46%;transition:transform .15s}
+.cup .well{position:absolute;left:4%;top:4%;right:4%;bottom:4%;border-radius:46%;background:var(--well);box-shadow:inset 0 6px 0 var(--well2)}
+.cup.heap .well::before{content:"";position:absolute;left:20%;right:20%;top:40%;bottom:14%;border-radius:50% 50% 42% 42%;background:var(--seed2);border:2px solid var(--seed-edge)}
+.sd{position:absolute;width:var(--sd);height:var(--sd);margin:calc(var(--sd) / -2) 0 0 calc(var(--sd) / -2);border-radius:50%;border:2px solid var(--seed-edge);box-shadow:inset 2px 2px 0 rgba(255,255,255,.55)}
+.s1{background:var(--seed)}.s2{background:var(--seed2)}.s3{background:var(--seed3)}
+.cup.sel{transform:translateY(-4px);box-shadow:0 0 0 3px var(--field),0 0 0 8px var(--a),0 10px 14px rgba(0,0,0,.3)}
+@media (prefers-reduced-motion:reduce){.cup.sel{transform:none;box-shadow:0 0 0 3px var(--field),0 0 0 11px var(--a)}}
+.cup.live{cursor:pointer}
+@media (hover:hover){.cup.live:not(.sel):hover{transform:translateY(-2px)}}
+.cup:focus-visible{outline:4px solid var(--go);outline-offset:3px}
+.gob{display:none;position:absolute;left:50%;top:50%;width:var(--gob);height:var(--gob);margin:calc(var(--gob) / -2) 0 0 calc(var(--gob) / -2);border-radius:50%;background:var(--b);border:3px solid #fff;color:#fff;font-size:22px;font-weight:800;line-height:1;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.cup.go .gob{display:grid}
+.cup.wob{animation:wob .3s ease-in-out}
+@keyframes wob{25%{transform:rotate(4deg)}50%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.cup.wob .well{box-shadow:inset 0 6px 0 var(--well2),0 0 0 4px var(--gold)}}
+.cup.glow .well{box-shadow:inset 0 6px 0 var(--well2),0 0 0 4px var(--ga),0 0 18px 6px var(--ga)}
+.chipw{position:absolute;z-index:1;width:0;height:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.chip{flex:none;min-width:34px;height:32px;padding:0 7px;border-radius:999px;background:var(--chip);color:var(--ink);font-size:22px;font-weight:800;line-height:32px;text-align:center}
+.bump{animation:bump .15s ease-out}
+.store{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:center;padding:8px 0;border-radius:40px;background:var(--well);box-shadow:inset 0 6px 0 var(--well2);border:5px solid var(--a);overflow:hidden}
+.board.h .store.me{flex-direction:column-reverse}
+.store.sglow{box-shadow:inset 0 6px 0 var(--well2),0 0 0 4px var(--a),0 0 18px 6px var(--a)}
+.store .lab{display:flex;flex-direction:column;align-items:center;max-width:100%;flex:none}
+.store .nm{max-width:100%;padding:0 8px;border-radius:999px;border:3px solid transparent;background:var(--b);color:#fff;font-size:18px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.store.on .nm{border-color:var(--ink)}
+.store .wn{display:none;font-size:18px;line-height:20px;color:var(--chip);white-space:nowrap}
+.store .ct{flex:none;min-width:40px;max-width:100%;margin:4px 0;padding:0 4px;border-radius:999px;background:var(--chip);color:var(--ink);font-size:34px;font-weight:800;line-height:1.15;text-align:center}
+.store .sds{flex:1;width:100%;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;overflow:hidden;padding:2px}
+.store .sds.heap{background:radial-gradient(ellipse at 50% 70%,var(--seed2) 0 45%,transparent 47%)}
+.ss{display:block;width:var(--ss);height:var(--ss);margin:1px;border-radius:50%;border:2px solid var(--seed-edge)}
+.store .stars{flex:none;display:flex;flex-wrap:wrap;justify-content:center;max-width:100%}
+.store .stars svg{display:block;width:26px;height:26px;margin:1px}
+.star-f{fill:var(--gold);stroke:var(--gold-edge);stroke-width:2;stroke-linejoin:round}
+.star-e{fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round}
+.stars .new{animation:spop .3s ease-out}
+@keyframes spop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:none}}
+.board.v .store{flex-direction:row;padding:4px 12px;border-radius:28px}
+.board.v .store .lab{align-items:flex-start;max-width:42%}
+.board.v .store .wn{display:block;color:#fff}
+.board.v .store .sds{height:100%}
+.board.v .store .stars{flex-wrap:nowrap;max-width:30%;overflow:hidden}
+@media (prefers-color-scheme:dark){.board.v .store .wn{color:var(--ink)}}
+
+/* marks over the board: landing tags, rings, the moving seeds, count pops */
+.ov{position:absolute;left:0;top:0;right:0;bottom:0;z-index:3;pointer-events:none;overflow:hidden;border-radius:32px}
+.tag{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--b);color:#fff;font-size:18px;font-weight:800;line-height:28px;text-align:center;box-shadow:0 0 0 2px #fff}
+.ring{position:absolute;border-radius:46%;box-shadow:inset 0 0 0 3px #fff,0 0 0 6px var(--a),0 0 16px 8px var(--a);animation:breathe 1.2s ease-in-out infinite alternate}
+.store-ring{border-radius:40px}
+@keyframes breathe{from{opacity:.7}to{opacity:1}}
+.xring{position:absolute;border-radius:46%;border:4px dashed var(--a)}
+.pstar{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;opacity:.5;animation:breathe 1.2s ease-in-out infinite alternate}
+.pstar svg{display:block;width:100%;height:100%}
+.pstar path{fill:none;stroke:var(--gold);stroke-width:2.4;stroke-linejoin:round}
+.arr{position:absolute;left:0;top:0;overflow:visible}
+.car{position:absolute;left:0;top:0;border-radius:50%;border:3px solid var(--a);background:rgba(255,255,255,.18)}
+.pop{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--b);color:#fff;font-size:26px;font-weight:800;line-height:40px;text-align:center;box-shadow:0 0 0 2px #fff}
+.pop.plus{width:auto;min-width:52px;padding:0 8px;margin-left:-26px;border-radius:999px}
+
+/* end panel (over the board) and How to play (over the page) */
+.cover{position:absolute;left:0;top:0;right:0;bottom:0;display:grid;place-items:center;padding:8px;z-index:5}
+.cover[hidden],#how[hidden]{display:none}
+#how{position:fixed;left:0;top:0;right:0;bottom:0;z-index:30;display:grid;place-items:center;padding:calc(84px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(58,34,16,.35)}
+.panel{position:relative;background:var(--field);color:var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--wood2),0 14px 30px rgba(0,0,0,.22);width:min(92%,520px);max-height:100%;overflow:auto;padding:20px;text-align:center;display:grid;gap:12px;justify-items:center;animation:show .2s ease-out}
+#how .panel{width:min(100%,520px)}
+@keyframes show{from{opacity:0;transform:scale(.96)}}
+.panel p{margin:0}
+.ttl{font-size:32px;font-weight:800;line-height:1.15}
+#how .ttl{font-size:26px}
+.line{font-size:24px;font-weight:800;line-height:1.2}
+.sug{font-size:20px;color:var(--muted)}
+.big{min-height:72px;padding:0 20px;font-size:24px;font-weight:800;border:0;border-radius:20px;background:var(--go);color:#fff;box-shadow:0 5px 0 var(--go2)}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--go2)}
+.out{min-height:72px;border-radius:20px;font-size:22px;font-weight:800;background:none;border:2px solid var(--ink)}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.btns .big,.btns .out{padding:0 8px;font-size:22px;line-height:1.1}
+.boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.box{display:grid;justify-items:center;gap:4px;padding:10px 6px;border-radius:24px;background:var(--well);border:5px solid var(--a);color:#fff}
+.box.lead{box-shadow:0 0 0 3px var(--ink)}
+.box .tok{width:44px;height:44px;display:block}.box .tok svg{display:block;width:100%;height:100%}
+.box .bn{font-size:20px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.box b{min-width:64px;padding:0 10px;border-radius:999px;background:var(--chip);color:var(--ink);font-size:44px;font-weight:800;line-height:1.15}
+.box small{font-size:18px}
+.plan{display:flex;flex-wrap:wrap;justify-content:center}
+.plan span{margin:0 10px}
+.ribbons{display:flex;flex-wrap:wrap;justify-content:center}
+.ribbon{margin:3px;background:var(--go);color:#fff;font-size:22px;font-weight:800;padding:4px 18px;border-radius:999px}
+.conf{position:absolute;top:-12px;width:10px;height:10px;border-radius:2px;animation:fall 1.2s ease-in forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(360px) rotate(300deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.conf{display:none}}
+body.ended footer{visibility:hidden}
+.hdots{display:flex;justify-content:center}
+.hdots i{width:14px;height:14px;margin:0 5px;border-radius:50%;border:3px solid var(--ink)}
+.hdots i.on{background:var(--ink)}
+.mini{display:block;width:100%;max-width:360px;height:auto;max-height:min(360px,38vh)}
+.mini.v{max-width:170px}
+.mini .ch{fill:none;stroke:var(--gold);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.mini .tr{fill:none;stroke:var(--track);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.mini .ms{stroke:var(--seed-edge);stroke-width:1.5}
+.mini .s1{fill:var(--seed)}.mini .s2{fill:var(--seed2)}.mini .s3{fill:var(--seed3)}
+.hbtns{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;width:100%;align-items:center}
+.hbtns.nov{grid-template-columns:minmax(0,1fr)}
+#hear{width:60px;height:60px;padding:0;border-radius:18px;background:none;border:2px solid var(--ink);font:28px/1 var(--emoji)}
+#hear[hidden]{display:none}
+
+/* strategy tip: sits over a part of the screen that isn't used for playing */
+#tip{position:absolute;z-index:20;display:flex;align-items:center;justify-content:center;padding:6px 12px;border-radius:20px;background:var(--tip);color:var(--ink);border:3px solid var(--gold-edge);box-shadow:0 5px 0 var(--gold-edge);font-size:20px;font-weight:800;line-height:1.2;text-align:center;pointer-events:none;animation:fade .15s ease-out}
+#tip[hidden]{display:none}
+@keyframes fade{from{opacity:0}}
+
+footer{padding:6px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:560px;margin:auto}
+footer button{height:60px;border-radius:18px;font-size:18px;font-weight:800;background:none;border:2px solid var(--ink)}
+#again{background:var(--go);color:#fff;border:0}
+footer button:disabled{opacity:.45;cursor:default}
+footer button:not(:disabled):active{transform:translateY(2px)}
+
+/* a board too tall for the screen (6 cups on the smallest phones): the page scrolls up and down, never sideways */
+body.tall{height:auto;min-height:100%}
+body.tall main{overflow:visible}
+
+/* phones (stacked) */
+@media (max-width:479px){
+  header{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:28px}
+  body:not(.setup) h1{margin:0}
+  .score>div{grid-template-columns:40px auto;column-gap:6px;padding:2px 4px}
+  .score .tok{width:40px;height:40px}
+  .score b{font-size:30px}
+  main{padding:4px 8px}
+  #tip{font-size:18px}
+  footer button{font-size:17px;padding:0 4px;white-space:nowrap}
+  .btns .big,.btns .out{font-size:20px}
+}
+
+/* wide screens (laptop, iPad landscape, phone on its side): scores and buttons left, board right */
+@media (orientation:landscape) and (min-aspect-ratio:5/4){
+  body:not(.setup){grid-template:auto minmax(0,1fr)/minmax(300px,.8fr) minmax(0,1.2fr)}
+  main{grid-column:2;grid-row:1/3;padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+  footer{grid-column:1;align-self:center;grid-template-columns:1fr;max-width:340px}
+  body:not(.setup) header{border-bottom-right-radius:36px;padding-bottom:18px}
+  body:not(.setup) .horizon,body:not(.setup) .baobab{display:none}
+  body:not(.setup) .score{grid-template-columns:1fr;max-width:300px}
+}
+/* short wide (phone on its side): the message moves to the left column, the board gets the full height */
+@media (orientation:landscape) and (min-aspect-ratio:5/4) and (max-height:520px){
+  body:not(.setup){grid-template-areas:"head fit" "msg fit" "foot fit";grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:clamp(240px,36vw,300px) minmax(0,1fr)}
+  body:not(.setup) header{grid-area:head;padding-bottom:10px}
+  main{display:contents}
+  #msg{grid-area:msg;padding:4px 10px;font-size:22px}
+  .fit{grid-area:fit;margin:8px}
+  footer{grid-area:foot;align-self:center;grid-template-columns:1fr;gap:8px;max-width:none}
+  footer button{font-size:18px;padding:0 4px;white-space:nowrap}
+  /* no room for score cards here: the stores carry the names, totals and wins */
+  body:not(.setup) .score{display:none}
+  .board .store .wn{display:block;color:#fff}
+  body:not(.setup) h1{margin:0;font-size:19px}
+  .ttl{font-size:26px}
+}
+</style>
+</head>
+<body class="setup">
+
+<header>
+  <h1>Mancala</h1>
+  <button id="help" aria-label="How to play">?</button>
+  <div class="score" id="score">
+    <div id="p0"><i class="tok" id="t0" aria-hidden="true"></i><b id="s0">0</b><span id="n0">You</span></div>
+    <div id="p1"><i class="tok" id="t1" aria-hidden="true"></i><b id="s1">0</b><span id="n1">Robot</span></div>
+  </div>
+  <svg class="baobab" viewBox="0 0 44 34" aria-hidden="true"><path d="M19 34l1.5-15c-4-1-9-2-13-4-3-1.5-2-3.5 1-3 4 .5 8 2 11 3.5l.5-5c-3-2-5-4-4-5.5 1.5-1 4 1.5 5.5 4l1-5c.3-1.5 2.5-1.5 2.6 0l.4 5c1.5-2.5 4-5 5.5-4 1 1.5-1 3.5-4 5.5l.5 5c3-1.5 7-3 11-3.5 3-.5 4 1.5 1 3-4 2-9 3-13 4L26 34z" fill="var(--tree)"/></svg>
+  <svg class="horizon" viewBox="0 0 400 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16Q60 6 130 12T260 10T400 14V28H0Z" fill="var(--hill)"/><path d="M0 22Q100 17 200 21T400 20V28H0Z" fill="var(--ground)"/></svg>
+</header>
+
+<section id="setup" aria-label="Game setup">
+  <div class="col">
+    <fieldset class="seg"><legend>Who's playing?</legend><div>
+      <label><input type="radio" name="players" id="pl1" value="1">1 player</label>
+      <label><input type="radio" name="players" id="pl2" value="2">2 players</label></div></fieldset>
+    <div class="who"><label><span id="l0">Your name</span><input id="name0" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Short name"></label><div class="cols" id="c0" role="group" aria-label="Your color"></div></div>
+    <div class="who" id="w1"><label>Player 2 name<input id="name1" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Short name"></label><div class="cols" id="c1" role="group" aria-label="Player 2 color"></div></div>
+  </div>
+  <div class="col">
+    <fieldset class="seg" id="lv"><legend>Robot plays</legend><div>
+      <label><input type="radio" name="level" id="lv-easy" value="easy"><span>Easy<span class="lk" aria-hidden="true"> 🔒</span></span></label>
+      <label><input type="radio" name="level" id="lv-medium" value="medium"><span>Medium<span class="lk" aria-hidden="true"> 🔒</span></span></label>
+      <label><input type="radio" name="level" id="lv-hard" value="hard"><span>Hard<span class="lk" aria-hidden="true"> 🔒</span></span></label></div></fieldset>
+    <p class="note" id="lockL" role="status" hidden></p>
+    <fieldset class="seg"><legend>Cups</legend><div>
+      <label><input type="radio" name="pits" id="pits4" value="4"><span class="dp" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>4 cups<span class="lk" aria-hidden="true"> 🔒</span></span></label>
+      <label><input type="radio" name="pits" id="pits6" value="6"><span class="dp" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>6 cups<span class="lk" aria-hidden="true"> 🔒</span></span></label></div></fieldset>
+    <p class="note" id="lockP" role="status" hidden></p>
+    <fieldset class="seg"><legend>Seeds</legend><div>
+      <label><input type="radio" name="seeds" id="seeds3" value="3">3 seeds</label>
+      <label><input type="radio" name="seeds" id="seeds4" value="4">4 seeds</label></div></fieldset>
+    <fieldset class="seg" id="hs"><legend>Where seeds land</legend><div>
+      <label><input type="radio" name="hint" id="hint-path" value="path" aria-label="All">①②③ All</label>
+      <label><input type="radio" name="hint" id="hint-last" value="last" aria-label="Last">◎ Last</label>
+      <label><input type="radio" name="hint" id="hint-off" value="off">Off</label></div></fieldset>
+    <p class="note" id="best" hidden></p>
+  </div>
+  <button id="go">Start game</button>
+  <div class="more"><button id="back">Back to game</button><button id="reset">Clear wins</button></div>
+</section>
+
+<main id="main">
+  <p id="msg" role="status" aria-live="polite"></p>
+  <div class="fit" id="fit">
+    <div class="board" id="board"></div>
+    <div class="cover" id="end" hidden><div class="panel" id="endp" role="dialog" aria-modal="false" aria-labelledby="et"></div></div>
+  </div>
+</main>
+
+<footer>
+  <button id="undo">Undo</button><button id="again">New game</button><button id="players">Players</button>
+</footer>
+
+<div id="how" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="hl">
+  <div class="hdots" id="hdots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="hpic"></div>
+  <p class="ttl" id="hl"></p>
+  <div class="hbtns" id="hbtns"><button id="hear" aria-label="Hear it again">🔊</button><button class="big" id="hnext">Next</button></div>
+</div></div>
+<div id="tip" role="status" hidden></div>
+
+<script src="../../shared/hub.js" data-game="mancala"></script>
+<script src="rules.js"></script>
+<script>
+{
+const R=window.MancalaRules,$=i=>document.getElementById(i);
+const MODES=['easy','medium','hard','two'],LEVELS=['easy','medium','hard'],LEVEL={easy:1,medium:2,hard:3},HINTS=['path','last','off'];
+const SPEEDS={slow:650,normal:450,fast:280};
+const ROBOT='Robot';
+// Each player's colour: [name, main, dark] (same as Tic Tac Toe and Memory Match)
+const COLORS=[['Red','#E2432B','#A92A17'],['Orange','#F07C12','#B05405'],['Pink','#E0428A','#A3255F'],['Purple','#8A4FD0','#5F2F9C'],['Blue','#2F7DE0','#1D55A3'],['Green','#2E9E4A','#1D6B31']];
+const tint=c=>`--a:${COLORS[c][1]};--b:${COLORS[c][2]}`;
+// Tokens: sun = player 1, moon = player 2, robot face = Robot (player 2's colour)
+const RING='<circle cx="50" cy="50" r="44" fill="var(--a)" stroke="#fff" stroke-width="7"/>';
+const STK={
+  sun:`<svg viewBox="0 0 100 100" aria-hidden="true">${RING}<circle cx="50" cy="50" r="13" fill="#fff"/>${[0,1,2,3,4,5,6,7].map(i=>`<path d="M50 31V20" stroke="#fff" stroke-width="6" stroke-linecap="round" transform="rotate(${i*45} 50 50)"/>`).join('')}</svg>`,
+  moon:`<svg viewBox="0 0 100 100" aria-hidden="true">${RING}<circle cx="47" cy="52" r="24" fill="#fff"/><circle cx="60" cy="43" r="20" fill="var(--a)"/></svg>`,
+  robot:`<svg viewBox="0 0 100 100" aria-hidden="true">${RING}<rect x="26" y="36" width="48" height="36" rx="10" fill="#fff"/><circle cx="40" cy="53" r="6" fill="var(--b)"/><circle cx="60" cy="53" r="6" fill="var(--b)"/><path d="M50 36V24" stroke="#fff" stroke-width="5"/><circle cx="50" cy="21" r="5" fill="#fff"/></svg>`
+};
+const STAR='M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17.1l-5.7 3.1 1.2-6.4-4.8-4.5 6.5-.8z';
+const star=(cls,extra='')=>`<svg viewBox="0 0 24 24" class="${extra}" aria-hidden="true"><path d="${STAR}" class="${cls}"/></svg>`;
+
+// Lines (exact wording from the learning design). Never "hint", "pit" or "sow" on screen.
+const seeds=n=>n===1?'1 seed':n+' seeds';
+const T={
+  intro:{robot:'Get more seeds in your store than Robot!',two:'Take turns. Most seeds in your store wins!'},
+  yourTurn:'Your turn',robotTurn:"Robot's turn. Watch!",thinking:'Robot is thinking',robotFree:'Robot gets a free turn!',
+  robotCap:n=>`Robot captured ${seeds(n)}.`,
+  free:['Free turn! Go again!','Right in your store! Go again!'],
+  cap:[n=>`You captured ${seeds(n)}!`,n=>`You took ${seeds(n)}!`],
+  firstFree:'Your last seed landed in your store. Free turn!',
+  firstCap:'Your last seed landed in an empty cup. You take the seeds across!',
+  firstRobotCap:"Robot's last seed landed in its empty cup. It took the seeds across.",
+  needAcross:'Captures need seeds across.',
+  lookGo:n=>`${seeds(n)}. Tap again to go!`,lookFree:'Last seed in your store. Free turn!',lookCap:n=>`Empty cup! Take ${n} across!`,lookOff:n=>`${seeds(n)}. Where will the last one land?`,
+  empty:'That cup is empty. Pick one with seeds.',side:'Tap a cup on your side.',notYours:nm=>`It's ${nm}'s turn.`,
+  skip:nm=>`Skip ${nm}'s store!`,
+  tips:{free:'Look for a cup that reaches your store!',guard:"Watch Robot's empty cups. Keep big piles safe!",count:'Count the seeds. Where does the last one land?'},
+  noSeeds:'No seeds left on one side!',
+  how:['Tap a cup on your side. Tap it again to go!','The seeds drop one by one, this way.','Last seed in your store? Free turn! Most seeds wins!'],
+  locks:{medium:'Win against Easy to open Medium.',hard:'Win against Medium to open Hard.',six:'Win with 4 cups to open 6 cups.'}
+};
+const NUM=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+const numWord=n=>NUM[n-1]||String(n);
+
+// ---- settings (read through the hub, with a guard for an old cached hub.js) ----
+const set=(k,f)=>{try{return window.Hub&&typeof Hub.setting==='function'?Hub.setting(k,f):f}catch(e){return f}};
+const voiceOn=()=>set('voice',true)!==false;
+const rate=()=>{const r=Number(set('speechRate',0.9));return isFinite(r)&&r>0?Math.min(1.5,Math.max(.5,r)):.9};
+const soundOn=()=>set('soundEffects',true)!==false;
+const unlockAll=()=>set('unlockAllLevels',true)!==false;
+const hintChoice=()=>set('hintChoice',true)!==false;
+const hintSetting=()=>{const v=set('landingHint','path');return v===true?'path':v===false?'off':HINTS.indexOf(v)>=0?v:'path'};
+const defPits=()=>{const p=Number(set('defaultPits',4));return R.PITS.indexOf(p)>=0?p:4};
+const defSeeds=()=>{const p=Number(set('defaultSeeds',3));return R.SEEDS.indexOf(p)>=0?p:3};
+// Game settings are read when a game starts and kept with it (voice and sounds apply live).
+function readCfg(hint){
+  const sp=set('sowSpeed','normal');
+  return {hint:hintChoice()&&HINTS.indexOf(hint)>=0?hint:hintSetting(),aloud:set('countAloud',true)!==false,speed:SPEEDS[sp]?sp:'normal',tips:set('tips',true)!==false};
+}
+const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+
+// the player chosen on the homepage (Hub.player), else the name in games.js
+const hubName=String((window.Hub&&typeof Hub.player==='function'?Hub.player().name:window.HUB&&window.HUB.name)||'').slice(0,10);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// s is everything saved. game holds the current game; draft holds the start-screen choices.
+const FLAGS={howToSeen:false,goHintCount:0,noCaptureSeen:false,firstFree:false,firstCapture:false,firstRobotCapture:false,offWinSeen:false};
+let s={setup:true,draft:{players:1,level:'easy',pits:defPits(),seeds:defSeeds(),hint:hintSetting()},names:[hubName,''],colors:[4,2],
+  wins:{},bests:{},unlocked:{medium:false,hard:false,six:false},streak:null,flags:Object.assign({},FLAGS),game:null};
+// On screen only (never saved): the board being shown (it lags the saved moves while seeds drop), the selection, timers…
+let introOn=false,busy=false,robotActive=false,sel=-1,shownTurn=0,D={board:[],stars:[0,0]},geo=null,built='',timers=[],rotLast={},interacted=0,skipLines=0;
+let tipOpen=false,tipAt=0,tipCloseT=0,howCard=0,howMode='',lastScore=[0,0];
+const later=(f,ms)=>{const t=setTimeout(()=>{timers=timers.filter(x=>x!==t);f()},ms);timers.push(t);return t};
+function stopAll(){timers.forEach(clearTimeout);timers=[];introOn=false;busy=robotActive=false;sel=-1;hush();const ov=$('ov');if(ov)ov.innerHTML=''}
+
+const isRobot=()=>LEVELS.indexOf(s.game.mode)>=0,isTwo=()=>s.game.mode==='two';
+const G=()=>{const g=s.game;return R.replay({pits:g.pits,seeds:g.seeds,first:g.first,moves:g.moves})};
+const names=()=>{const two=s.game&&!s.setup?isTwo():s.draft.players===2;return [s.names[0].trim()||(two?'Player 1':'You'),two?s.names[1].trim()||'Player 2':ROBOT]};
+const stk=p=>p===0?STK.sun:s.game&&isTwo()?STK.moon:STK.robot;
+const human=p=>!(isRobot()&&p===1);
+const slowK=()=>s.game&&s.game.cfg.speed==='slow'?1.5:1;
+function save(){if(window.Hub&&typeof Hub.save==='function')Hub.save('state',s)}
+function rot(key,arr){let i;do i=Math.floor(Math.random()*arr.length);while(arr.length>1&&i===rotLast[key]);rotLast[key]=i;return arr[i]}
+
+// ---- speech: never blocks a tap; the game works fully without it ----
+const SP={ok:'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined',v:null,tapped:false};
+function pickVoice(){
+  try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+    for(const p of [/samantha/i,/aria/i,/jenny/i,/ava/i,/zira/i,/google us english/i,/female/i]){const f=vs.find(v=>p.test(v.name));if(f){SP.v=f;return}}
+    SP.v=vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null}catch(e){}
+}
+if(SP.ok){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+// Symbols are read as words: "①②③ All" → "All", "◎ Last" → "Last"; stars and emoji are left out.
+const plain=t=>String(t).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2460}-\u{24FF}\u{25CE}\u{FE0F}\u{200D}]/gu,'').replace(/·/g,',').replace(/\s+/g,' ').trim();
+function say(text,cut,onEnd){
+  const t=plain(text);
+  if(!SP.ok||!SP.tapped||!voiceOn()||!t)return false;
+  try{if(cut)speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t);if(SP.v){u.voice=SP.v;u.lang=SP.v.lang}else u.lang='en-US';
+    u.rate=rate();if(onEnd){u.onend=onEnd;u.onerror=onEnd}speechSynthesis.speak(u);return true}catch(e){return false}
+}
+function hush(){if(SP.ok)try{speechSynthesis.cancel()}catch(e){}}
+
+// ---- sounds (Web Audio, no files; one shared context, unlocked on the first tap) ----
+let AC=null;
+function audio(){
+  if(!soundOn())return null;
+  try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}
+}
+function tone(type,f,dur,gain,at=0,attack=.01){
+  const a=audio();if(!a)return;
+  try{const t=a.currentTime+at,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+attack+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+attack+dur+.03)}catch(e){}
+}
+const SFX={
+  tick:k=>tone('triangle',440*Math.pow(2,Math.min(k,12)/12),.12,.15,0,.008),
+  chime:()=>[523,659,784].forEach((f,i)=>tone('sine',f,.09,.12,i*.09)),
+  capture:()=>[392,523].forEach((f,i)=>tone('sine',f,.12,.12,i*.12)),
+  plop:()=>tone('sine',220,.15,.1),
+  fanfare:()=>[523,659,784,1047].forEach((f,i)=>tone('triangle',f,.15,.1,i*.14)),
+  warm:()=>[330,392].forEach((f,i)=>tone('sine',f,.35,.08,i*.3))
+};
+function firstTap(){
+  if(SP.tapped)return;SP.tapped=true;audio();
+  if(SP.ok&&voiceOn())try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+}
+addEventListener('pointerdown',firstTap,true);addEventListener('keydown',firstTap,true);
+
+// ---- message line ----
+function msg(text,dots){
+  $('msg').innerHTML=text?`<span class="m${text.length>46?' long':''}">${esc(text)}${dots?'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>':''}</span>`:'';
+}
+const turnText=p=>isTwo()?`${names()[p]}'s turn`:T.yourTurn;
+
+// ---- board layout: horizontal when it fits, else on its side (3.4 in the design) ----
+const PAD=12,CHIP_H=38,STORE_H=68,CHIP_W=42,MID_W=36;
+const clamp=(a,x,b)=>Math.max(a,Math.min(b,x));
+function hFit(n,c){const gap=clamp(6,.08*c,14),sw=clamp(60,.9*c,130),mid=.3*c;return {gap,sw,mid,w:2*PAD+n*c+(n+1)*gap+2*sw,h:2*PAD+2*CHIP_H+2*c+mid}}
+function vFit(n,c,W){const gap=clamp(6,.08*c,12),cw=Math.min((W-2*PAD-2*CHIP_W-MID_W)/2,1.6*c);return {gap,cw,w:2*PAD+2*CHIP_W+MID_W+2*cw,h:2*PAD+2*STORE_H+n*c+(n+1)*gap}}
+function geom(o,n,c,W){
+  const slots=[],chips=[],L=2*n+2;
+  if(o==='h'){
+    const f=hFit(n,c),x0=PAD+f.sw+f.gap,top=PAD+CHIP_H,bot=top+c+f.mid;
+    for(let i=0;i<n;i++){slots[i]={x:x0+i*(c+f.gap),y:bot,w:c,h:c};chips[i]=[slots[i].x+c/2,bot+c+CHIP_H/2]}
+    for(let k=n+1;k<=2*n;k++){const col=2*n-k;slots[k]={x:x0+col*(c+f.gap),y:top,w:c,h:c};chips[k]=[slots[k].x+c/2,PAD+CHIP_H/2]}
+    slots[n]={x:x0+n*(c+f.gap),y:top,w:f.sw,h:2*c+f.mid};slots[L-1]={x:PAD,y:top,w:f.sw,h:2*c+f.mid};
+    return {o,n,c,W:f.w,H:f.h,slots,chips};
+  }
+  const f=vFit(n,c,W),xL=PAD+CHIP_W,xR=xL+f.cw+MID_W,y0=PAD+STORE_H+f.gap,bw=f.w;
+  for(let i=0;i<n;i++){slots[i]={x:xL,y:y0+i*(c+f.gap),w:f.cw,h:c};chips[i]=[PAD+CHIP_W/2,slots[i].y+c/2]}
+  for(let k=n+1;k<=2*n;k++){const row=2*n-k;slots[k]={x:xR,y:y0+row*(c+f.gap),w:f.cw,h:c};chips[k]=[xR+f.cw+CHIP_W/2,slots[k].y+c/2]}
+  slots[n]={x:PAD,y:y0+n*(c+f.gap),w:bw-2*PAD,h:STORE_H};slots[L-1]={x:PAD,y:PAD,w:bw-2*PAD,h:STORE_H};
+  return {o,n,c,W:bw,H:f.h,slots,chips};
+}
+function layout(){
+  const g=s.game,fit=$('fit'),b=$('board'),body=document.body,n=g.pits;
+  body.classList.remove('tall','vboard');fit.style.height='';b.style.width=b.style.height='0px';
+  let W=fit.clientWidth,H=fit.clientHeight,o='h',c=0,tall=false;
+  let hc=0,hw=0;
+  for(let x=140;x>=30;x--){const f=hFit(n,x);if(f.w<=W&&!hw)hw=x;if(f.w<=W&&f.h<=H){hc=x;break}}
+  if(hc>=64)c=hc;
+  else{
+    body.classList.add('vboard');
+    const W2=fit.clientWidth,H2=fit.clientHeight;let vc=0;
+    for(let x=140;x>=30;x--){const f=vFit(n,x,W2);if(f.h<=H2){vc=x;break}}
+    if(vc>=60){o='v';c=vc;W=W2;H=H2}
+    else{
+      // Nothing fits at 60px: take the bigger one (a horizontal board only if its width fits), and scroll up and down.
+      if(hw>=60&&hc>vc){o='h';c=Math.max(60,hc)}else{o='v';c=60;W=W2;H=H2}
+      tall=true;
+    }
+    if(o==='h')body.classList.remove('vboard');
+  }
+  geo=geom(o,n,c,W);
+  if(tall||geo.H>H+1){body.classList.add('tall');fit.style.height=geo.H+'px'}
+  build();
+}
+const isStore=k=>R.isStore(s.game.pits,k);
+const center=k=>{const r=geo.slots[k];return [r.x+r.w/2,r.y+r.h/2]};
+const cupEl=k=>$('cup'+k);
+function chevrons(){
+  const L=geo.slots.length;let h='';
+  for(let a=0;a<L;a++){
+    const b=(a+1)%L,A=geo.slots[a],B=geo.slots[b],cupA=!isStore(a);
+    const P=cupA?center(a):center(b),Q=cupA?B:A;
+    let x,y,ang;
+    if(P[1]>=Q.y&&P[1]<=Q.y+Q.h){y=P[1];if(A.x<B.x){x=(A.x+A.w+B.x)/2;ang=0}else{x=(B.x+B.w+A.x)/2;ang=180}}
+    else{x=P[0];if(A.y<B.y){y=(A.y+A.h+B.y)/2;ang=90}else{y=(B.y+B.h+A.y)/2;ang=-90}}
+    h+=`<path d="M-4 -7L4 0L-4 7" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang})"/>`;
+  }
+  return h;
+}
+// Seeds sit at fixed spots per seed number (centre, then two rings), so they never jump when the board redraws.
+// CPH is the tighter pattern drawn on top of a heap (more than 12 seeds) and in the moving cluster.
+const CP=[],CPH=[];
+for(let i=0;i<12;i++){const r=i<3?19:i===3?0:35,a=(i<3?-90+120*i:-67.5+45*(i-4))*Math.PI/180;
+  CP.push([50+r*Math.cos(a),50+r*.86*Math.sin(a)]);CPH.push([50+r*.62*Math.cos(a),44+r*.5*Math.sin(a)])}
+const seedDots=(cnt,P)=>{let h='';for(let i=0;i<Math.min(cnt,12);i++)h+=`<i class="sd s${i%3+1}" style="left:${P[i][0].toFixed(1)}%;top:${P[i][1].toFixed(1)}%"></i>`;return h};
+function build(){
+  const g=s.game,n=g.pits,b=$('board'),L=2*n+2,c=geo.c,nm=names();
+  b.className='board '+geo.o;
+  const sd=Math.round(Math.min(c,geo.slots[0].w)*.2);
+  b.style.cssText=`width:${geo.W}px;height:${geo.H}px;--sd:${sd}px;--ss:${Math.max(10,Math.round(sd*.85))}px;--gob:${Math.max(60,Math.round(c*.7))}px`;
+  let h=`<svg class="chev" width="${geo.W}" height="${geo.H}" aria-hidden="true">${chevrons()}</svg>`;
+  for(let k=0;k<L;k++){
+    const r=geo.slots[k],pos=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+    if(isStore(k)){const p=k===n?0:1;h+=`<div class="store${p?'':' me'}" id="st${p}" style="${pos};${tint(s.colors[p])}" aria-label="${esc(nm[p])}'s store"><div class="lab"><span class="nm"></span><span class="wn"></span></div><div class="sds"></div><div class="stars"></div><b class="ct"></b></div>`}
+    else{const p=R.side(n,k);h+=`<button class="cup" id="cup${k}" data-k="${k}" style="${pos};${tint(s.colors[p])}"><span class="well"></span><span class="gob" aria-hidden="true">Go!</span></button><span class="chipw" style="left:${geo.chips[k][0]}px;top:${geo.chips[k][1]}px"><span class="chip" id="chip${k}"></span></span>`}
+  }
+  h+='<div class="ov" id="ov"></div>';
+  b.innerHTML=h;
+  // the store layout differs per orientation: count chip with the label (horizontal) or at the far end (on its side)
+  for(const p of [0,1]){const st=$('st'+p),ct=st.querySelector('.ct');if(geo.o==='h')st.querySelector('.lab').appendChild(ct)}
+  built=g.id+':'+geo.o+':'+c+':'+geo.W;
+  paint(true);
+}
+
+// ---- painting the board from D (what is shown) ----
+function paint(force){
+  const g=s.game;if(!g||!geo||!$('ov'))return;
+  const n=g.pits,B=D.board,L=2*n+2,nm=names(),two=isTwo(),w=s.wins[g.mode]||[0,0],live=!busy&&!s.setup&&human(shownTurn);
+  for(let k=0;k<L;k++){
+    const cnt=B[k]||0;
+    if(isStore(k)){
+      const p=k===n?0:1,st=$('st'+p);
+      st.querySelector('.ct').textContent=cnt;
+      const sds=st.querySelector('.sds');
+      if(force||sds.dataset.n!==String(cnt)){sds.dataset.n=cnt;sds.classList.toggle('heap',cnt>30);let x='';for(let i=0;i<Math.min(cnt,30);i++)x+=`<i class="ss s${i%3+1}"></i>`;sds.innerHTML=x}
+      st.querySelector('.nm').textContent=nm[p];
+      st.querySelector('.wn').textContent=`${w[p]} ${w[p]===1?'win':'wins'}`;
+      st.classList.toggle('on',!s.setup&&shownTurn===p&&!G().over);
+      const ns=st.querySelector('.stars'),want=D.stars[p]||0;
+      if(force||ns.children.length!==want){const had=force?want:ns.children.length;let x='';for(let i=0;i<want;i++)x+=star('star-f',i>=had?'new':'');ns.innerHTML=x}
+      st.setAttribute('aria-label',`${nm[p]==='You'?'Your':nm[p]+"'s"} store, ${seeds(cnt)}`);
+    }else{
+      const e=cupEl(k),p=R.side(n,k),well=e.firstElementChild;
+      if(force||well.dataset.n!==String(cnt)){well.dataset.n=cnt;e.classList.toggle('heap',cnt>12);well.innerHTML=seedDots(cnt,cnt>12?CPH:CP)}
+      $('chip'+k).textContent=cnt;
+      e.classList.toggle('sel',sel===k);
+      e.classList.toggle('go',sel===k&&human(p)&&!busy);
+      e.classList.toggle('live',live&&p===shownTurn&&cnt>0);
+      const who=p===0?(two?`${nm[0]}'s cup ${k+1}`:`Your cup ${k+1}`):`${nm[1]}'s cup ${k-n}`;
+      e.setAttribute('aria-label',`${who}, ${seeds(cnt)}`);
+    }
+  }
+  chipsDraw();
+  foot();
+}
+function chipsDraw(){
+  const g=s.game,nm=names(),w=s.wins[g.mode]||[0,0],sc=[D.board[g.pits]||0,D.board[2*g.pits+1]||0],over=G().over;
+  for(const p of [0,1]){
+    const t=$('t'+p),html=stk(p),st=tint(s.colors[p]);
+    if(t.dataset.h!==html+st){t.innerHTML=html;t.style.cssText=st;t.dataset.h=html+st}
+    const e=$('s'+p);
+    if(e.textContent!==String(sc[p])){const up=e.textContent!==''&&sc[p]>lastScore[p];e.textContent=sc[p];if(up){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}
+    $('n'+p).textContent=`${nm[p]}\n${w[p]} ${w[p]===1?'win':'wins'}`;
+    $('p'+p).className=!over&&shownTurn===p?'on':'';
+  }
+  lastScore=sc;
+}
+function foot(){
+  const g=s.game;if(!g)return;
+  const G0=G(),over=G0.over;
+  $('undo').disabled=busy||robotActive||over||!(isTwo()?g.moves.length:G0.who.indexOf(0)>=0);
+  $('again').textContent=over?'Play again':'New game';
+}
+function bumpAt(k){
+  const e=isStore(k)?$('st'+(k===s.game.pits?0:1)).querySelector('.ct'):$('chip'+k);
+  if(!e)return;e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');
+}
+
+// ---- marks over the board ----
+function mk(tag,cls,style,html){const e=document.createElement(tag);e.className=cls;if(style)e.style.cssText=style;if(html!=null)e.innerHTML=html;$('ov').appendChild(e);return e}
+function clearMarks(){const ov=$('ov');if(ov)[].slice.call(ov.querySelectorAll('.mk')).forEach(e=>e.remove())}
+function ringAround(k,cls,grow){
+  const r=geo.slots[k],st=isStore(k);
+  return mk('i','mk '+cls+(st?' store-ring':''),`left:${r.x-grow}px;top:${r.y-grow}px;width:${r.w+2*grow}px;height:${r.h+2*grow}px`);
+}
+function arrow(from,to){
+  const [x0,y0]=center(from),[x1,y1]=center(to),dx=x1-x0,dy=y1-y0,cx=(x0+x1)/2-dy*.22,cy=(y0+y1)/2+dx*.22;
+  const a=Math.atan2(y1-cy,x1-cx)*180/Math.PI;
+  const svg=`<svg class="mk arr" width="${geo.W}" height="${geo.H}" aria-hidden="true"><path d="M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}" fill="none" stroke="var(--b)" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/><path d="M-12 -8L2 0L-12 8Z" fill="var(--b)" transform="translate(${x1} ${y1}) rotate(${a})"/></svg>`;
+  $('ov').insertAdjacentHTML('beforeend',svg);
+}
+// What the first tap shows (and Robot's preview): path tags, landing ring, free-turn ★, capture marks.
+function drawMarks(k,p){
+  clearMarks();
+  const g=s.game,n=g.pits,pv=R.preview(G().board,p,k),mode=g.cfg.hint;
+  $('ov').style.cssText=tint(s.colors[p]);
+  sel=k;paint();
+  if(mode==='off')return pv;
+  ringAround(pv.last,'ring',6);
+  // tags go on top of the ring: at a cup's top-right corner, or inside a store near where the seed enters
+  if(mode==='path')for(const key in pv.tags){const k=+key,r=geo.slots[k],st=isStore(k);
+    const x=st?r.x+r.w/2:r.x+r.w-8,y=st?(geo.o==='h'?r.y+(k===n?r.h-96:96):r.y+r.h/2):r.y+8;
+    mk('b','mk tag',`left:${x}px;top:${y}px`,String(pv.tags[key]))}
+  if(pv.free){const [x,y]=center(R.store(n,p));mk('i','mk pstar',`left:${x}px;top:${y}px`,`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR}"/></svg>`)}
+  if(pv.capture){ringAround(pv.capture.from,'xring',5);arrow(pv.capture.from,R.store(n,p))}
+  return pv;
+}
+function clearSel(){if(sel<0)return;sel=-1;clearMarks();paint()}
+
+// the moving seeds: a small cluster on a ring disc in the mover's colour
+function carrier(k,count,p){
+  const [x,y]=center(k),z=Math.round(geo.c*.5);
+  const e=mk('div','car',`${tint(s.colors[p])};width:${z}px;height:${z}px;margin:${-z/2}px 0 0 ${-z/2}px;transform:translate(${x}px,${y}px);--sd:${Math.round(z*.3)}px`);
+  e._at=[x,y];setCar(e,count);return e;
+}
+function setCar(e,cnt){e.innerHTML=seedDots(Math.min(cnt,6),CPH)}
+function hop(e,to,ms,lift){
+  const [x,y]=center(to),x0=e._at[0],y0=e._at[1],tr=`translate(${x}px,${y}px)`;e._at=[x,y];
+  if(e.animate&&!reduced())try{e.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${(x0+x)/2}px,${(y0+y)/2-lift}px)`},{transform:tr}],{duration:ms,easing:'ease-in-out',fill:'forwards'})}catch(err){}
+  e.style.transform=tr;
+}
+function pop(k,text,p,ms,cls){
+  const r=geo.slots[k],x=r.x+r.w/2,y=isStore(k)?r.y+r.h/2:r.y+Math.min(26,r.h*.25);
+  const e=mk('b',cls||'pop',`${tint(s.colors[p])};left:${x}px;top:${y}px`,esc(text));
+  if(e.animate&&!reduced())try{e.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-12px)',opacity:0}],{duration:ms,easing:'ease-out',fill:'forwards'})}catch(err){}
+  later(()=>e.remove(),ms);
+}
+
+// ---- a game ----
+function newGame(mode,pits,seedsN,first,cfg){
+  stopAll();hideTip();$('end').hidden=true;document.body.classList.remove('ended');
+  s.game={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),mode,pits,seeds:seedsN,first,moves:[],cfg,
+    startedAt:Date.now(),endedAt:0,undos:0,looks:[0,0],tip:'',tipUsed:false,done:false,result:null};
+  s.setup=false;skipLines=0;save();
+  D.board=R.start(pits,seedsN);D.stars=[0,0];sel=-1;shownTurn=first;built='';
+  draw();scrollTo(0,0);
+  if(!s.flags.howToSeen)openHow('first');else intro();
+}
+// The intro line, then the first turn (after it has been spoken, or shown for 2 s).
+function intro(){
+  const line=isTwo()?T.intro.two:T.intro.robot,t0=Date.now();
+  introOn=true;busy=true;msg(line);paint();
+  let ended=false;const spoke=say(line,true,()=>{ended=true});
+  const check=()=>{if(!introOn)return;const el=Date.now()-t0;if(el<2000||(spoke&&!ended&&el<6000))return later(check,100);introOn=false;begin()};
+  later(check,100);
+}
+function begin(){const G0=G();if(G0.over)return resume();if(isRobot()&&G0.turn===1)robotTurn(false);else turnStart(G0.turn)}
+function turnStart(p){
+  busy=false;robotActive=false;sel=-1;shownTurn=p;clearMarks();
+  const line=turnText(p);msg(line);say(line);paint();showTip();
+}
+
+// Taps: first tap on her cup = look, second tap on the same cup (or its Go!) = go.
+function tapCup(k){
+  // A tap during the intro line skips it, so her first tap is never lost.
+  if(introOn&&s.game&&!s.setup&&$('how').hidden){introOn=false;hush();begin()}
+  const g=s.game;if(!g||s.setup||busy||robotActive||!$('how').hidden)return;
+  const G0=G();if(G0.over)return;
+  const p=G0.turn,n=g.pits;
+  if(!human(p))return;
+  interacted++;
+  if(R.side(n,k)!==p){clearSel();msg(isTwo()?T.notYours(names()[p]):T.side);return}
+  if(!G0.board[k]){
+    const e=cupEl(k);e.classList.remove('wob');void e.offsetWidth;e.classList.add('wob');later(()=>e.classList.remove('wob'),600);
+    msg(T.empty);return;
+  }
+  if(sel===k)return go(k);
+  if(sel>=0){g.looks[p]=(g.looks[p]||0)+1;save()}
+  look(k,p);
+}
+function look(k,p){
+  const g=s.game,pv=drawMarks(k,p),hint=g.cfg.hint;
+  let line,sp='';
+  if(hint==='off')line=T.lookOff(pv.seeds);
+  else if(pv.free){line=T.lookFree;sp='Free turn!'}
+  else if(pv.capture){line=T.lookCap(pv.capture.seeds);sp=`Take ${pv.capture.seeds} across!`}
+  else line=T.lookGo(pv.seeds);
+  if(!sp&&hint!=='off'&&s.flags.goHintCount<3){sp='Tap again to go!';s.flags.goHintCount++;save()}
+  msg(line);if(sp)say(sp,true);
+}
+function tapBackground(){
+  const g=s.game;if(!g||s.setup||busy||robotActive||sel<0)return;
+  clearSel();msg(turnText(G().turn));
+}
+function go(k){
+  const g=s.game,p=G().turn;
+  sel=-1;clearMarks();msg('');
+  const r=commit(k,p);
+  animateMove(r);
+}
+// A move is saved the moment it is made; the animation only shows it.
+function commit(k,p){
+  const g=s.game,b=G().board,r=R.sow(b,p,k);
+  g.moves.push(k);
+  if(r.over){g.endedAt=Date.now();record()}
+  else tipCheck();
+  save();
+  return r;
+}
+
+// ---- sowing, one seed at a time ----
+function animateMove(r){
+  const g=s.game,p=r.p,me=human(p),aloud=me&&g.cfg.aloud&&voiceOn()&&SP.ok&&SP.tapped;
+  const step=Math.max(SPEEDS[g.cfg.speed],aloud?650:0),rm=reduced();
+  busy=true;shownTurn=p;sel=-1;clearMarks();
+  D.board[r.from]=0;paint();
+  const car=rm?null:carrier(r.from,r.seeds,p);
+  let j=0;
+  const next=()=>{
+    if(j>=r.path.length){if(car)car.remove();later(()=>resolve(r),Math.round(step*.4));return}
+    const k=r.path[j],skip=r.skips.indexOf(j)>=0;
+    if(skip&&me&&skipLines<2){skipLines++;msg(T.skip(names()[1-p]))}
+    if(car)hop(car,k,Math.round(step*.6),geo.c*(skip?.9:.35));
+    later(()=>{
+      D.board[k]++;j++;
+      if(car)setCar(car,r.seeds-j);
+      paint();bumpAt(k);pop(k,String(j),p,Math.round(step*1.2));SFX.tick(j-1);
+      if(aloud)say(numWord(j),true);
+      later(next,Math.round(step*.4));
+    },Math.round(step*.6));
+  };
+  next();
+}
+// After the last seed: free turn, capture, nothing across, or the turn passes.
+function resolve(r){
+  const g=s.game,n=g.pits,p=r.p,bot=!human(p),two=isTwo(),nm=names(),own=R.store(n,p);
+  if(r.capture){
+    const c=r.capture,col=COLORS[s.colors[bot?0:p]][1],slide=reduced()?0:500;
+    later(()=>{
+      const e=cupEl(c.from);e.style.setProperty('--ga',col);e.classList.add('glow');
+      $('ov').style.cssText=tint(s.colors[p]);arrow(c.from,own);
+      later(()=>{
+        if(slide)[c.from,c.cup].forEach(k=>{const m=carrier(k,D.board[k],p);hop(m,own,slide,geo.c*.2);later(()=>m.remove(),slide)});
+        D.board[c.from]=0;D.board[c.cup]=0;paint();
+        later(()=>{
+          e.classList.remove('glow');clearMarks();
+          D.board=r.played.slice();paint();bumpAt(own);pop(own,'+'+(c.seeds+1),p,900,'pop plus');
+          let line;
+          if(bot){SFX.plop();line=s.flags.firstRobotCapture?T.robotCap(c.seeds):T.firstRobotCap;s.flags.firstRobotCapture=true}
+          else{SFX.capture();if(two)line=`${nm[p]} captured ${seeds(c.seeds)}!`;else{line=s.flags.firstCapture?rot('cap',T.cap)(c.seeds):T.firstCap;s.flags.firstCapture=true}}
+          msg(line);say(line);save();
+          later(()=>afterMove(r,true),700);
+        },slide);
+      },reduced()?350:0);
+    },350);
+    return;
+  }
+  D.board=r.played.slice();
+  if(r.free){
+    const st=$('st'+p);st.classList.add('sglow');later(()=>st.classList.remove('sglow'),600);
+    if(!bot){
+      D.stars[p]++;SFX.chime();
+      const line=two?`${nm[p]} gets a free turn!`:s.flags.firstFree?rot('free',T.free):T.firstFree;
+      s.flags.firstFree=s.flags.firstFree||!two;msg(line);say(line);save();
+    }
+    paint();return afterMove(r,true);
+  }
+  paint();
+  if(r.nothingAcross&&!bot&&!r.over){
+    let line=`Nothing across. ${isTwo()?nm[1-p]+"'s turn":ROBOT+"'s turn"}.`;
+    if(!s.flags.noCaptureSeen){line+=' '+T.needAcross;s.flags.noCaptureSeen=true;save()}
+    msg(line);say(line);return afterMove(r,true);
+  }
+  afterMove(r,false);
+}
+function afterMove(r,event){
+  if(r.over)return endSequence(r);
+  const nx=r.next,k=slowK();
+  if(isRobot()&&nx===1){const again=r.free&&r.p===1;later(()=>robotTurn(again),again?0:(event?1500:450)*k);return}
+  if(r.free){later(()=>{busy=false;robotActive=false;shownTurn=nx;paint();showTip()},600);return}
+  if(event){
+    busy=false;robotActive=false;shownTurn=nx;paint();showTip();
+    const tok=++interacted;later(()=>{if(tok===interacted){const line=turnText(nx);msg(line);say(line)}},1500);
+    return;
+  }
+  turnStart(nx);
+}
+
+// ---- the Robot: think, show its plan with the same marks, then drop the seeds ----
+function robotTurn(again){
+  const g=s.game,k=slowK();
+  busy=true;robotActive=true;shownTurn=1;sel=-1;clearMarks();paint();
+  const think=()=>{
+    msg(T.thinking,true);
+    later(()=>{
+      const G0=G();if(G0.over||G0.turn!==1)return resume();
+      const m=R.choose(G0.board,1,g.mode,Math.random);
+      drawMarks(m,1);msg(T.robotTurn);if(!again)say(T.robotTurn);
+      later(()=>{const r=commit(m,1);animateMove(r)},(g.cfg.hint==='path'?1200:800)*k);
+    },900*k);
+  };
+  if(again){msg(T.robotFree);say(T.robotFree);later(think,600*k)}else think();
+}
+
+// ---- strategy tips (With Robot only, at most one per game) ----
+function tipCheck(){
+  const g=s.game;if(!isRobot()||!g.cfg.tips||g.tipUsed||g.tip)return;
+  const st=G().stats;
+  if(st[0].missedFree>=2)g.tip='free';
+  else if(st[1].captures>=2)g.tip='guard';
+  else if(g.cfg.hint==='off'&&st[0].moves>=6&&st[0].freeTurns===0)g.tip='count';
+}
+function showTip(){
+  const g=s.game;if(!g||!g.tip||busy||robotActive||shownTurn!==0||!isRobot())return;
+  const text=T.tips[g.tip];g.tip='';g.tipUsed=true;save();
+  const t=$('tip');t.textContent='💡 '+text;t.hidden=false;tipOpen=true;tipAt=Date.now();placeTip();say(text);
+}
+function placeTip(){
+  if(!tipOpen)return;
+  const sc=$('score'),target=sc.offsetHeight?sc:$('st1');if(!target)return;
+  const r=target.getBoundingClientRect(),t=$('tip');
+  t.style.left=(r.left+scrollX)+'px';t.style.top=(r.top+scrollY)+'px';t.style.width=r.width+'px';t.style.minHeight=r.height+'px';
+}
+function hideTip(){clearTimeout(tipCloseT);tipCloseT=0;tipOpen=false;$('tip').hidden=true}
+// Her next tap closes it once it has been up 3 s (that tap still does its own job).
+document.addEventListener('pointerdown',()=>{
+  if(!tipOpen||tipCloseT)return;
+  const el=Date.now()-tipAt;
+  if(el>=3000)hideTip();else tipCloseT=setTimeout(hideTip,3000-el);
+},true);
+
+// ---- the end ----
+function endSequence(r){
+  const g=s.game,n=g.pits;busy=true;shownTurn=-1;paint();
+  msg(T.noSeeds);say(T.noSeeds);
+  later(()=>{
+    const q=[];
+    for(const p of [0,1])if(r.swept[p]){q.push({line:p});R.cups(n,p).forEach(i=>{if(D.board[i])q.push({cup:i,p})})}
+    const stepQ=()=>{
+      const it=q.shift();
+      if(!it){D.board=r.board.slice();paint();later(showEnd,600);return}
+      if(it.line!==undefined){const p=it.line,c=r.swept[p],nm=names();const line=isTwo()?`${nm[p]} keeps ${seeds(c)}.`:p?`Robot keeps its ${seeds(c)}.`:`You keep your ${seeds(c)}.`;msg(line);say(line);return stepQ()}
+      const own=R.store(n,it.p),cnt=D.board[it.cup];
+      if(!reduced()){const m=carrier(it.cup,cnt,it.p);hop(m,own,280,geo.c*.2);later(()=>m.remove(),280)}
+      D.board[it.cup]=0;paint();
+      later(()=>{D.board[own]+=cnt;paint();bumpAt(own);stepQ()},300);
+    };
+    stepQ();
+  },900);
+}
+// Called once, when the last move is made: tallies, bests, unlocks, suggestion and the progress report.
+function record(){
+  const g=s.game;if(!g||g.done)return;
+  const G0=G();if(!G0.over)return;
+  g.done=true;if(!g.endedAt)g.endedAt=Date.now();
+  const sc=G0.score,res=sc[0]===sc[1]?'draw':sc[0]>sc[1]?'p1':'p2',out={};
+  if(res!=='draw'){if(!s.wins[g.mode])s.wins[g.mode]=[0,0];s.wins[g.mode][res==='p1'?0:1]++}
+  const key=g.pits+'x'+g.seeds,ft=G0.stats[0].freeTurns,b=s.bests[key];
+  out.newBest=!!b&&ft>b.freeTurns;
+  s.bests[key]={freeTurns:Math.max(ft,b?b.freeTurns:0)};
+  if(isRobot()){
+    const win=res==='p1';
+    if(win){if(g.mode==='easy')s.unlocked.medium=true;if(g.mode==='medium')s.unlocked.hard=true;if(g.pits===4)s.unlocked.six=true}
+    if(win&&g.cfg.hint==='off'&&!s.flags.offWinSeen){out.offWin=true;s.flags.offWinSeen=true}
+    const sk=g.mode+':'+key+':'+g.cfg.hint;
+    s.streak=win?{key:sk,wins:s.streak&&s.streak.key===sk?s.streak.wins+1:1}:{key:sk,wins:0};
+    if(s.streak.wins>=2)out.suggest=suggestion(g);
+  }
+  g.result=out;
+  report(G0);save();
+}
+// The next step on the suggested path (02 §3). Never changes anything by itself.
+function suggestion(g){
+  const hc=hintChoice(),h=g.cfg.hint;
+  const hintNext=h==='path'?'Try ◎ Last next time?':h==='last'?'Try Off next time?':'';
+  if(g.mode==='easy')return 'Try Medium next time?';
+  if(g.mode==='medium'){
+    if(h==='path'&&g.pits===4)return 'Try 6 cups next time?';
+    if(h==='path'&&g.seeds===3)return 'Try 4 seeds next time?';
+    if(hc&&hintNext)return hintNext;
+    return 'Try Hard next time?';
+  }
+  return hc?hintNext:'';
+}
+// One progress report per finished game. Never includes names.
+function report(G0){
+  if(!window.Hub||typeof Hub.track!=='function')return;
+  const g=s.game,sc=G0.score,st=G0.stats,ms=Math.max(0,(g.endedAt||Date.now())-(g.startedAt||Date.now())),hints=g.undos||0;
+  const res=sc[0]===sc[1]?'draw':sc[0]>sc[1]?'p1':'p2';
+  try{
+    if(isTwo()){
+      Hub.track({skill:'play.two-player',item:`mancala:${g.pits}x${g.seeds}`,correct:true,firstTry:true,hints,ms,
+        data:{result:res,pits:g.pits,seeds:g.seeds,score:sc,hint:g.cfg.hint,freeTurns:st.map(x=>x.freeTurns),freeTurnChances:st.map(x=>x.freeTurnChances),
+          captures:st.map(x=>x.captures),capturedSeeds:st.map(x=>x.capturedSeeds)}});
+      return;
+    }
+    const r=res==='p1'?'win':res==='p2'?'loss':'draw',me=st[0],bot=st[1],correct=r!=='loss';
+    Hub.track({skill:'logic.strategy',level:LEVEL[g.mode],item:`mancala:${g.mode}:${g.pits}x${g.seeds}`,correct,firstTry:correct&&!hints,hints,ms,error:r==='loss'?'loss':'',
+      data:{result:r,pits:g.pits,seeds:g.seeds,score:sc,first:g.first?'robot':'player',hint:g.cfg.hint,moves:me.moves,freeTurns:me.freeTurns,freeTurnChances:me.freeTurnChances,
+        captures:me.captures,captureChances:me.captureChances,capturedSeeds:me.capturedSeeds,looks:g.looks[0]||0,
+        robotFreeTurns:bot.freeTurns,robotCaptures:bot.captures,robotCapturedSeeds:bot.capturedSeeds}});
+  }catch(e){}
+}
+function showEnd(){
+  const g=s.game;if(!g||s.setup)return;
+  record();stopAll();hideTip();busy=true;shownTurn=-1;
+  const G0=G();D.board=G0.board.slice();paint();
+  const sc=G0.score,st=G0.stats,res=g.result||{},nm=names(),two=isTwo(),win=sc[0]>sc[1],tie=sc[0]===sc[1];
+  const lab=two?nm:['You',ROBOT];
+  const title=tie?"It's a tie!":two?`${nm[win?0:1]} wins!`:win?'You win! 🎉':'Robot wins this time.';
+  const plan=x=>[x.freeTurns?`Free turns: ${x.freeTurns} ★`:'',x.captures?`Captures: ${x.captures}`:''].filter(Boolean);
+  let h=`<p class="ttl" id="et">${esc(title)}</p><div class="boxes">`+[0,1].map(p=>`<div class="box${!tie&&(p===0)===win?' lead':''}" style="${tint(s.colors[p])}"><i class="tok">${stk(p)}</i><span class="bn">${esc(lab[p])}</span><b>${sc[p]}</b>${two?plan(st[p]).map(t=>`<small>${t}</small>`).join(''):''}</div>`).join('')+'</div>';
+  const speak=[title,`${lab[0]} ${sc[0]}, ${lab[1]} ${sc[1]}`];
+  const cmp=tie?'Same number!':`That's ${Math.abs(sc[0]-sc[1])} more!`;h+=`<p class="line">${cmp}</p>`;speak.push(cmp);
+  if(!two){const pl=plan(st[0]);if(pl.length){h+=`<p class="line plan">${pl.map(t=>`<span>${t}</span>`).join('')}</p>`;speak.push(...pl)}}
+  const rib=[];if(res.newBest)rib.push('New best!');if(res.offWin)rib.push('You did it with Off!');
+  if(rib.length){h+=`<p class="ribbons">${rib.map(t=>`<span class="ribbon">${t}</span>`).join('')}</p>`;speak.push(...rib)}
+  if(res.suggest){h+=`<p class="sug">${esc(res.suggest)}</p>`;speak.push(res.suggest)}
+  const lost=isRobot()&&sc[1]>sc[0];
+  if(lost){h+='<p class="line">Good game! Try again?</p>';speak.push('Good game! Try again?')}
+  const happy=!tie&&(two||win);
+  if(happy){const cs=two?[COLORS[s.colors[win?0:1]][1]]:[COLORS[s.colors[0]][1],COLORS[s.colors[1]][1]];cs.push('#F5B301');
+    for(let i=0;i<14;i++)h+=`<i class="conf" style="left:${5+Math.random()*90}%;background:${cs[i%cs.length]};animation-delay:${(Math.random()*.4).toFixed(2)}s"></i>`}
+  h+='<div class="btns"><button class="big" id="eAgain">Play again</button><button class="out" id="ePlayers">Players</button></div>';
+  $('endp').innerHTML=h;$('end').hidden=false;document.body.classList.add('ended');
+  $('eAgain').onclick=()=>$('again').onclick();$('ePlayers').onclick=()=>$('players').onclick();
+  if(lost)SFX.warm();else SFX.fanfare();
+  msg('');speak.forEach(t=>say(t));foot();
+  try{$('eAgain').focus({preventScroll:true})}catch(e){}
+}
+
+// Back into a game (after a reload, Undo, "Back to game" or How to play), exactly where it was.
+function resume(){
+  const g=s.game;stopAll();$('end').hidden=true;document.body.classList.remove('ended');
+  if(!g){s.setup=true;draw();return}
+  const G0=G();D.board=G0.board.slice();D.stars=[G0.stats[0].freeTurns,isTwo()?G0.stats[1].freeTurns:0];shownTurn=G0.turn;
+  draw();
+  if(G0.over){record();return showEnd()}
+  if(!s.flags.howToSeen&&!g.moves.length)return openHow('first');
+  if(isRobot()&&G0.turn===1)return robotTurn(false);
+  turnStart(G0.turn);
+}
+
+// ---- How to play (3 cards, a small board in the same orientation as the real one) ----
+function mini(card,vert){
+  const A0=COLORS[s.colors[0]],A1=COLORS[s.colors[1]],X=[100,153,206,259],YR=50,YH=120;
+  const up=(x,y,inner)=>vert?`<g transform="rotate(-90 ${x} ${y})">${inner}</g>`:inner;
+  let css='',h=`<rect x="4" y="4" width="352" height="162" rx="26" fill="var(--wood)"/>`;
+  h+=`<rect x="16" y="18" width="46" height="134" rx="22" fill="var(--well)" stroke="${A1[1]}" stroke-width="5"/><rect x="298" y="18" width="46" height="134" rx="22" fill="var(--well)" stroke="${A0[1]}" stroke-width="5"/>`;
+  X.forEach(x=>{h+=`<ellipse cx="${x}" cy="${YR}" rx="22" ry="20" fill="var(--well)"/><ellipse cx="${x}" cy="${YH}" rx="22" ry="20" fill="var(--well)"/>`});
+  const chev=(x,y,a,cls,id)=>`<path class="${cls}" ${id?`style="animation:${id} 2.4s linear infinite"`:''} d="M-4 -7L4 0L-4 7" transform="translate(${x} ${y}) rotate(${a})"/>`;
+  const glow=card===1?{179.5:22,232.5:47,289:72}:{};
+  [126.5,179.5,232.5,289].forEach(x=>{const t=glow[x],id=t?'hc'+x*10:'';if(t)css+=`@keyframes ${id}{0%,${t}%{stroke:var(--track)}${t+1}%,100%{stroke:var(--gold)}}`;h+=chev(x,YH,0,t?'ch':'tr',id)});
+  h+=chev(70,YH,0,'tr')+chev(70,YR,180,'tr');[126.5,179.5,232.5,289].forEach(x=>{h+=chev(x,YR,180,'tr')});
+  const seedAt=(x,y,i,style)=>`<circle class="ms s${i%3+1}" cx="${x}" cy="${y}" r="5.5" ${style||''}/>`;
+  const three=(x,y,style)=>[[-7,-4],[7,-4],[0,7]].map((d,i)=>seedAt(x+d[0],y+d[1],i,style)).join('');
+  const anim=(name,frames)=>{css+=`@keyframes ${name}{${frames}}`;return `style="animation:${name} 2.4s linear infinite"`};
+  const move=(name,dx,dy,a,b)=>anim(name,`0%,${a}%{transform:translate(${dx}px,${dy}px)}${(a+b)/2}%{transform:translate(${dx/2}px,${dy/2-24}px)}${b}%,100%{transform:translate(0,0)}`);
+  const appear=(name,a)=>anim(name,`0%,${a}%{opacity:0}${a+1}%,100%{opacity:1}`);
+  const popAt=(x,y,txt,style)=>`<g ${style}>${up(x,y,`<circle cx="${x}" cy="${y}" r="11" fill="${A0[2]}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">${txt}</text>`)}</g>`;
+  X.forEach((x,i)=>{h+=three(x,YR)});
+  if(card===0){
+    X.forEach((x,i)=>{h+=i===1?`<g ${anim('h0s','0%,66%{opacity:1}67%,96%{opacity:0}97%,100%{opacity:1}')}>${three(x,YH)}</g>`:three(x,YH)});
+    const vis=anim('h0r','0%,30%{opacity:0}31%,66%{opacity:1}67%,100%{opacity:0}');
+    h+=`<ellipse cx="153" cy="${YH}" rx="29" ry="27" fill="none" stroke="${A0[1]}" stroke-width="5" ${vis}/>`;
+    h+=`<g ${vis}>${up(153,YH,`<circle cx="153" cy="${YH}" r="18" fill="${A0[2]}" stroke="#fff" stroke-width="3"/><text x="153" y="${YH+5}" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Go!</text>`)}</g>`;
+    // the finger stays upright (and beside the cup) in both orientations
+    const fx=vert?172:160,fy=vert?118:166;
+    css+='@keyframes h0f{0%{transform:translate(36px,30px);opacity:0}15%{opacity:1}24%{transform:translate(0,0)}28%{transform:translate(0,4px)}32%,60%{transform:translate(0,0)}64%{transform:translate(0,4px)}68%,90%{transform:translate(0,0);opacity:1}100%{transform:translate(0,0);opacity:0}}';
+    h+=up(153,YH,`<text x="${fx}" y="${fy}" font-size="30" style="font-family:var(--emoji);animation:h0f 2.4s linear infinite">👆</text>`);
+  }else if(card===1){
+    h+=three(100,YH)+three(206,YH)+three(259,YH);
+    const T2=[[206,104],[259,104],[321,96]],O=[[146,116],[160,116],[153,127]];
+    T2.forEach((t,i)=>{const a=8+25*i,b=a+14;h+=seedAt(t[0],t[1],i,move('h1m'+i,O[i][0]-t[0],O[i][1]-t[1],a,b));h+=popAt(t[0],t[1]-20,i+1,appear('h1p'+i,b))});
+  }else{
+    h+=three(100,YH)+three(153,YH)+three(206,YH);
+    h+=seedAt(314,124,0)+seedAt(328,124,1);
+    h+=seedAt(321,106,2,move('h2m',259-321,120-106,15,40));
+    h+=`<g ${appear('h2s',46)}>${up(321,62,`<path d="${STAR}" transform="translate(305 46) scale(1.35)" class="star-f"/>`)}</g>`;
+  }
+  const vb=vert?'0 0 170 360':'0 0 360 170',wrap=vert?`<g transform="translate(170 0) rotate(90)">${h}</g>`:h;
+  return `<svg class="mini${vert?' v':''}" viewBox="${vb}" aria-hidden="true"><style>${css}</style>${wrap}</svg>`;
+}
+function openHow(mode){
+  if(mode!=='setup'){stopAll();hideTip()}
+  howMode=mode;howCard=0;$('how').hidden=false;showCard();
+}
+function showCard(){
+  const vert=document.body.classList.contains('vboard')&&!s.setup;
+  [].slice.call($('hdots').children).forEach((e,i)=>e.className=i===howCard?'on':'');
+  $('hpic').innerHTML=mini(howCard,vert);
+  $('hl').textContent=T.how[howCard];
+  $('hear').hidden=!voiceOn()||!SP.ok;$('hbtns').className='hbtns'+($('hear').hidden?' nov':'');
+  $('hnext').textContent=howCard<2?'Next':howMode==='first'?'Play!':howMode==='help'?'Back to game':'OK';
+  say(T.how[howCard],true);
+  try{$('hnext').focus({preventScroll:true})}catch(e){}
+}
+$('hear').onclick=()=>say(T.how[howCard],true);
+$('hnext').onclick=()=>{
+  if(howCard<2){howCard++;return showCard()}
+  $('how').hidden=true;hush();s.flags.howToSeen=true;save();
+  if(howMode==='first')intro();
+  else if(howMode==='help'&&s.game&&!s.setup){if(G().over&&!$('end').hidden)return;resume()}
+};
+$('help').onclick=()=>{
+  if(!$('how').hidden)return;
+  if(s.setup||!s.game)return openHow('setup');
+  if(G().over&&!$('end').hidden)return openHow('setup');
+  openHow('help');
+};
+
+// ---- the start screen ----
+const isOpen=(name,v)=>unlockAll()||!(name==='level'&&(v==='medium'&&!s.unlocked.medium||v==='hard'&&!s.unlocked.hard)||name==='pits'&&+v===6&&!s.unlocked.six);
+function draw(){
+  document.body.classList.toggle('setup',s.setup);
+  setupDraw();
+  if(!s.game||s.setup){document.body.classList.remove('vboard','tall','ended');return}
+  const want=s.game.id;
+  if(!built||built.split(':')[0]!==want)layout();else paint();
+}
+function setupDraw(){
+  const d=s.draft,one=d.players===1;
+  if(!isOpen('level',d.level))d.level=s.unlocked.medium&&isOpen('level','medium')?'medium':'easy';
+  if(!isOpen('pits',d.pits))d.pits=4;
+  $('pl'+d.players).checked=$('lv-'+d.level).checked=$('pits'+d.pits).checked=$('seeds'+d.seeds).checked=$('hint-'+d.hint).checked=true;
+  [].slice.call(document.querySelectorAll('.seg label')).forEach(l=>{const i=l.querySelector('input');l.classList.toggle('on',i.checked);l.classList.toggle('locked',!isOpen(i.name,i.value));
+    i.setAttribute('aria-disabled',isOpen(i.name,i.value)?'false':'true')});
+  $('l0').textContent=one?'Your name':'Player 1 name';$('c0').setAttribute('aria-label',one?'Your color':'Player 1 color');
+  $('w1').hidden=one;$('lv').hidden=!one;$('hs').hidden=!hintChoice();
+  if(!one)$('lockL').hidden=true;
+  for(const p of [0,1]){
+    if($('name'+p).value!==s.names[p])$('name'+p).value=s.names[p];
+    [].slice.call($('c'+p).children).forEach((b,i)=>b.setAttribute('aria-pressed',s.colors[p]===i));
+  }
+  const b=s.bests[d.pits+'x'+d.seeds];
+  $('best').hidden=!b||!b.freeTurns;if(b)$('best').textContent=`Best: ${b.freeTurns} ★`;
+  $('back').hidden=!s.game||!s.setup||G().over;
+  $('reset').hidden=!Object.keys(s.wins).length;
+}
+for(const p of [0,1]){
+  $('c'+p).innerHTML=COLORS.map((c,i)=>`<button aria-label="${c[0]}" style="${tint(i)}">${p?STK.moon:STK.sun}</button>`).join('');
+  // Choosing the other player's color swaps the two, so they never match.
+  [].slice.call($('c'+p).children).forEach((b,i)=>b.onclick=()=>{if(s.colors[1-p]===i)s.colors[1-p]=s.colors[p];s.colors[p]=i;save();draw()});
+  $('name'+p).oninput=e=>{s.names[p]=e.target.value.slice(0,10);save()};
+  $('name'+p).onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+}
+for(const e of [].slice.call(document.querySelectorAll('.seg input'))){
+  e.onclick=ev=>{
+    const note=e.name==='level'?$('lockL'):e.name==='pits'?$('lockP'):null;
+    if(isOpen(e.name,e.value)){if(note)note.hidden=true;return}
+    // A locked choice keeps the current one and says what opens it.
+    ev.preventDefault();
+    const t=e.name==='pits'?T.locks.six:T.locks[e.value];
+    note.textContent=t;note.hidden=false;say(t,true);setupDraw();
+  };
+  e.onchange=()=>{if(!isOpen(e.name,e.value))return setupDraw();s.draft[e.name]=e.name==='level'||e.name==='hint'?e.value:+e.value;save();setupDraw()};
+}
+$('go').onclick=()=>{const d=s.draft;newGame(d.players===2?'two':d.level,d.pits,d.seeds,0,readCfg(d.hint))};
+$('back').onclick=()=>{s.setup=false;save();built='';resume()};
+$('reset').onclick=()=>{s.wins={};save();draw()};
+$('again').onclick=()=>{const g=s.game;if(!g)return;newGame(g.mode,g.pits,g.seeds,G().over?1-g.first:g.first,readCfg(g.cfg.hint))};
+$('players').onclick=()=>{s.setup=true;stopAll();hideTip();$('end').hidden=true;save();draw();scrollTo(0,0)};
+$('undo').onclick=()=>{
+  const g=s.game;if(!g||busy||robotActive||s.setup)return;
+  const G0=G();if(G0.over)return;
+  const who=G0.who.slice();
+  if(isTwo()){if(!g.moves.length)return;g.moves.pop()}
+  else{if(who.indexOf(0)<0)return;let p;do{p=who.pop();g.moves.pop()}while(p!==0&&g.moves.length)}
+  g.undos=(g.undos||0)+1;save();resume();
+};
+$('main').addEventListener('click',e=>{
+  const c=e.target.closest('.cup');if(c)return tapCup(+c.dataset.k);
+  if(e.target.closest('.cover'))return;
+  tapBackground();
+});
+let rz=0;
+function onResize(){cancelAnimationFrame(rz);rz=requestAnimationFrame(()=>{if(!s.game||s.setup)return;layout();if(sel>=0&&!busy)drawMarks(sel,G().turn);else if(sel>=0)drawMarks(sel,1);placeTip()})}
+addEventListener('resize',onResize);addEventListener('orientationchange',onResize);
+
+// Load what was saved. Anything that doesn't look right is ignored, field by field.
+function load(){
+  const o=window.Hub&&typeof Hub.load==='function'?Hub.load('state',null):null;
+  if(!o||typeof o!=='object')return;
+  const isInt=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
+  if(Array.isArray(o.names)&&o.names.length===2&&o.names.every(x=>typeof x==='string'))s.names=o.names.map(x=>x.slice(0,10));
+  if(Array.isArray(o.colors)&&o.colors.length===2&&o.colors.every(c=>isInt(c,0,COLORS.length-1))&&o.colors[0]!==o.colors[1])s.colors=o.colors;
+  const d=o.draft||{};
+  s.draft={players:d.players===2?2:1,level:LEVELS.indexOf(d.level)>=0?d.level:'easy',pits:R.PITS.indexOf(d.pits)>=0?d.pits:defPits(),
+    seeds:R.SEEDS.indexOf(d.seeds)>=0?d.seeds:defSeeds(),hint:HINTS.indexOf(d.hint)>=0?d.hint:hintSetting()};
+  if(o.wins&&typeof o.wins==='object')for(const m of MODES){const w=o.wins[m];if(Array.isArray(w)&&w.length===2&&w.every(x=>isInt(x,0,1e6)))s.wins[m]=w}
+  if(o.bests&&typeof o.bests==='object')for(const n of R.PITS)for(const k of R.SEEDS){const b=o.bests[n+'x'+k];if(b&&isInt(b.freeTurns,0,999))s.bests[n+'x'+k]={freeTurns:b.freeTurns}}
+  if(o.unlocked&&typeof o.unlocked==='object')for(const k of ['medium','hard','six'])s.unlocked[k]=o.unlocked[k]===true;
+  if(o.streak&&typeof o.streak.key==='string'&&isInt(o.streak.wins,0,1e6))s.streak={key:o.streak.key.slice(0,40),wins:o.streak.wins};
+  const f=o.flags||{};
+  for(const k in FLAGS)s.flags[k]=k==='goHintCount'?(isInt(f[k],0,99)?f[k]:0):f[k]===true;
+  const g=o.game;
+  if(g&&typeof g==='object'&&MODES.indexOf(g.mode)>=0&&R.PITS.indexOf(g.pits)>=0&&R.SEEDS.indexOf(g.seeds)>=0&&Array.isArray(g.moves)){
+    const first=g.first?1:0,rp=R.replay({pits:g.pits,seeds:g.seeds,first,moves:g.moves});
+    const c=g.cfg||{};
+    const cfg={hint:HINTS.indexOf(c.hint)>=0?c.hint:hintSetting(),aloud:c.aloud!==false,speed:SPEEDS[c.speed]?c.speed:'normal',tips:c.tips!==false};
+    // If any saved move is illegal, the game is dropped and the start screen shows.
+    if(rp.ok&&rp.moves===g.moves.length)s.game={id:typeof g.id==='string'?g.id.slice(0,20):'g'+Date.now(),mode:g.mode,pits:g.pits,seeds:g.seeds,first,moves:g.moves.slice(),cfg,
+      startedAt:isInt(g.startedAt,0,Date.now())?g.startedAt:0,endedAt:isInt(g.endedAt,0,Date.now())?g.endedAt:0,undos:isInt(g.undos,0,1e5)?g.undos:0,
+      looks:Array.isArray(g.looks)&&g.looks.length===2&&g.looks.every(x=>isInt(x,0,1e5))?g.looks:[0,0],
+      tip:T.tips[g.tip]&&g.tipUsed!==true?g.tip:'',tipUsed:g.tipUsed===true,done:g.done===true,result:g.result&&typeof g.result==='object'?g.result:null};
+  }
+  s.setup=o.setup!==false;
+}
+load();
+if(!s.game||G().over)s.setup=true;
+draw();
+if(!s.setup)resume();
+}
+</script>
+</body>
+</html>

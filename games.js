@@ -5,7 +5,8 @@
 
 window.HUB = {
   title: "Anvesha's Learning World", // shown in the top bar and browser tab
-  name: "Anvesha",                  // used in the greeting; set to "" to hide
+  name: "Anvesha",                  // the main player: greeting, games, and the only one whose progress is sent
+  playerPicker: true,               // "Who's playing?" on the homepage, so others can play under their own name
   backend: {                        // progress server; connect a device on grownups.html
     url: "https://anvesha-learn.duckdns.org",
     email: "anvesha@learning.home", // pre-filled on the connect form (the password is never stored in files)
@@ -22,6 +23,25 @@ window.SETTINGS = {
 };
 
 window.GAMES = [
+  {
+    id: "mancala",
+    title: "Mancala",
+    description: "Drop seeds one by one. Fill your store!",
+    emoji: "🌰",
+    color: "#FDDCB0",
+    category: "Board Games",
+    added: "2026-12-23",
+    status: "ready",
+    settings: {
+      landingHint: "path",     // "Where seeds land" to start with: "path" (All: numbered drops + ring), "last" (ring only) or "off"
+      hintChoice: true,        // show the "Where seeds land" row on the start screen; false = hide it and always use landingHint
+      countAloud: true,        // say "1, 2, 3…" as seeds drop on her moves (only when voice is on)
+      sowSpeed: "normal",      // time per seed: "slow" 650 ms (Robot pauses ×1.5 too), "normal" 450 ms, "fast" 280 ms
+      defaultSeeds: 3,         // seeds per cup on the first visit: 3 or 4
+      defaultPits: 4,          // cups per side on the first visit: 4 or 6
+      tips: true,              // at most one strategy tip per game (With Robot only)
+    },
+  },
   {
     id: "memory-match",
     title: "Memory Match",
